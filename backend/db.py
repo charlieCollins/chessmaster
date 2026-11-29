@@ -3,7 +3,7 @@ import os
 import datetime
 import logging
 import secrets
-from sqlalchemy import create_engine, event, Column, Integer, String, Float, DateTime, ForeignKey, Index, text
+from sqlalchemy import create_engine, event, Column, Integer, String, Text, Float, DateTime, ForeignKey, Index, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -68,6 +68,7 @@ class Move(Base):
     eval_cp = Column(Float, nullable=True)       # centipawn eval AFTER this move (white POV)
     best_uci = Column(String, nullable=True)     # what engine would have played
     eval_loss_cp = Column(Float, nullable=True)  # raw cp lost vs best move, 0–2000 (classification uses win%)
+    explanation = Column(Text, nullable=True)    # cached JSON from explain.py ("why was this a mistake?")
 
 
 class LearnAttempt(Base):
@@ -121,6 +122,7 @@ def init_db(engine=None):
             "ALTER TABLE games ADD COLUMN assisted INTEGER DEFAULT 0",
             "ALTER TABLE moves ADD COLUMN best_uci TEXT",
             "ALTER TABLE moves ADD COLUMN eval_loss_cp REAL",
+            "ALTER TABLE moves ADD COLUMN explanation TEXT",
             "ALTER TABLE games ADD COLUMN engine TEXT DEFAULT 'stockfish'",
             "ALTER TABLE games ADD COLUMN public_id TEXT",
             "ALTER TABLE games ADD COLUMN user TEXT",
