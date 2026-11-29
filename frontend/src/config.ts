@@ -18,6 +18,9 @@ export const EVAL_DISPLAY_MS = 1000;
 /** Minimum delay before revealing the engine's reply move (avoids instant flash) */
 export const ENGINE_MOVE_MIN_MS = 600;
 
+/** Pause between the final move landing and the result card appearing (Play) */
+export const RESULT_REVEAL_MS = 1200;
+
 /** Estimated duration of post-game analysis (used for progress bar) */
 export const ANALYZE_ESTIMATE_MS = 30_000;
 

@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
-import { API, HINT_DISPLAY_MS, REPLY_DISPLAY_MS, EVAL_DISPLAY_MS, ENGINE_MOVE_MIN_MS } from "../config";
+import { API, HINT_DISPLAY_MS, REPLY_DISPLAY_MS, EVAL_DISPLAY_MS, ENGINE_MOVE_MIN_MS, RESULT_REVEAL_MS } from "../config";
 import { useBoardTheme } from "../themes";
 import { type Quality, QUALITIES, classifyMove, qualityTint } from "../classify";
 import { Field, Panel, QualityLegend, Segmented } from "../ui";
@@ -266,11 +266,23 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
     })();
     return () => { cancelled = true; };
   }, [finishedGameId, finishedColor]);
-  // Phones: when the game ends, bring the result (now at the top) into view
-  const resultTopRef = useRef<HTMLDivElement | null>(null);
+  // When the game ends on the board, let the final move sink in before the result card appears.
+  // Resigning shows it at once: you pressed the button, there's nothing to look at first.
+  const [revealedGameId, setRevealedGameId] = useState<number | null>(null);
+  const resigned = state?.termination === "resigned";
   useEffect(() => {
-    if (finishedGameId !== null && narrow) resultTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [finishedGameId, narrow]);
+    if (finishedGameId === null || resigned) return;
+    const t = setTimeout(() => setRevealedGameId(finishedGameId), RESULT_REVEAL_MS);
+    return () => clearTimeout(t);
+  }, [finishedGameId, resigned]);
+  const resultShown = finishedGameId !== null && (resigned || revealedGameId === finishedGameId);
+  // The card takes the status line's place under the board; scroll only if it's off-screen
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!resultShown) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    resultRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+  }, [resultShown]);
   useEffect(() => {
     onGameActive?.(gameActive);
   }, [gameActive, onGameActive]);
@@ -796,11 +808,11 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
     </Panel>
   );
 
-  const gameOverCard = state.gameOver && (() => {
+  const gameOverCard = resultShown && (() => {
     const { headline, detail } = describeResult(state.result, state.termination, state.playerColor);
     const tone = headline === "You won" ? "var(--win)" : headline === "You lost" ? "var(--loss)" : "var(--draw)";
     return (
-      <Panel>
+      <div ref={resultRef} className="result-reveal" style={{ scrollMarginTop: 12, scrollMarginBottom: 12 }}><Panel>
         <h2 style={{ color: tone, fontSize: narrow ? 30 : 28 }}>{headline}</h2>
         <p style={{ marginTop: 4 }}>{detail} <span className="mono muted small">{state.result}</span></p>
         <div style={{ borderTop: "1px solid var(--line)", marginTop: 14, paddingTop: 14 }}>
@@ -827,7 +839,7 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
             </div>
           )}
         </div>
-      </Panel>
+      </Panel></div>
     );
   })();
 
@@ -865,19 +877,19 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
     </Panel>
   );
 
-  const controls = state.gameOver ? (
+  const controls = resultShown ? (
     <div className="btn-row">
       <button className="primary lg" onClick={() => onGameEnd(state!.gameId)}>Review game</button>
       <button className="lg" onClick={() => setState(null)}>New game</button>
     </div>
   ) : (
     <div className="btn-row">
-      <button onClick={takeback} disabled={loading || takebackLoading || !prevFen}
+      <button onClick={takeback} disabled={state.gameOver || loading || takebackLoading || !prevFen}
         title="Undo your last move and the opponent's reply (marks the game as assisted)">
         {takebackLoading ? "Taking back…" : "Take back"}
       </button>
-      <button onClick={resign} disabled={loading}>Resign</button>
-      <button className="danger" style={{ flex: "0 0 auto" }} onClick={abort} disabled={loading}
+      <button onClick={resign} disabled={state.gameOver || loading}>Resign</button>
+      <button className="danger" style={{ flex: "0 0 auto" }} onClick={abort} disabled={state.gameOver || loading}
         title="Delete this game without saving it">Abandon</button>
     </div>
   );
@@ -930,7 +942,7 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
     : thinkingSince !== null
     ? { text: "", color: "var(--text)", thinking: true }
     : state.gameOver
-    ? null
+    ? { text: "", color: "var(--text-muted)" }
     : selectedText
     ? { text: `${selectedText}: ${tapWord} a dot to move it`, color: "var(--accent)" }
     : { text: `Your move. ${tapWord[0].toUpperCase() + tapWord.slice(1)} a piece or drag it.`, color: "var(--text-muted)" };
@@ -941,23 +953,13 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
   );
 
   // ── Phone layout: info line, board, status, controls, then help ──
+  // When the game ends the board stays put: the result replaces the status line right under it.
   if (narrow) {
-    // Game over: the result and what to do next go ABOVE the board, where you're already looking
-    if (state.gameOver) return (
-      <div ref={resultTopRef} className="stack" style={{ gap: 12, scrollMarginTop: 12 }}>
-        {gameOverCard}
-        {controls}
-        {board}
-        {gameInfoStrip}
-        {evalCard}
-        {analysisSection}
-      </div>
-    );
     return (
       <div className="stack" style={{ gap: 12 }}>
         {gameInfoStrip}
         {board}
-        {statusLine}
+        {resultShown ? gameOverCard : statusLine}
         {controls}
         {evalCard}
         {analysisSection}
@@ -975,8 +977,7 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
           {gameInfoStrip}
           {gameTags}
         </div>
-        {gameOverCard}
-        {statusLine}
+        {resultShown ? gameOverCard : statusLine}
         {evalCard}
         {analysisSection}
         {/* Game controls pinned to the bottom edge of the board */}
