@@ -1,5 +1,5 @@
 // frontend/src/themes.ts
-// Board colour themes. They only recolour the board squares; the rest of the app keeps
+// Board color themes. They only recolor the board squares; the rest of the app keeps
 // one palette (index.css) so every page looks the same whichever board you pick.
 import { createContext, useContext } from "react";
 

@@ -49,7 +49,7 @@ def test_topics_listing(env):
     assert r["rating"] == 1300 and r["reviews_due"] == 0
     assert [g["group"] for g in r["groups"]] == ["Pieces", "Tactics", "Endgames"]
     knights = r["groups"][0]["topics"][0]
-    assert knights["slug"] == "knights" and knights["progress"]["accuracy"] is None
+    assert knights["slug"] == "knights" and knights["progress"] == 0 and knights["status"] == "new"
 
 
 def test_topic_detail_and_404(env):
@@ -109,7 +109,9 @@ def test_drill_only_topic_progress(env):
     attempt(kind="book", ref="tiny:Fig1", topic="basic-mates", solved=True, puzzle_rating=None)
     groups = client.get("/api/learn/topics").json()["groups"]
     bm = next(t for g in groups for t in g["topics"] if t["slug"] == "basic-mates")
-    assert bm["progress"] == {"attempts": 1, "solved": 1, "accuracy": 1.0}
+    find = next(s for s in bm["steps"] if s["key"] == "find")
+    assert (find["solved"], find["total"], find["done"]) == (1, 1, True)
+    assert bm["status"] == "practicing"      # solved, but "I've read this" isn't ticked
 
 
 def test_no_puzzle_db(env, tmp_path):

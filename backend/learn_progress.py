@@ -42,15 +42,31 @@ PASS_MIN_PUZZLES = 10             # a puzzle topic is passed with >= 70% of the 
 PASS_ACCURACY = 0.7
 
 
-def topic_status(*, studied: bool, has_puzzles: bool, puzzles: dict, drills_total: int,
-                 drills_tried: int, drills_solved: int) -> str:
-    """new → studied (lesson read) → practising (any attempt) → passed.
-    Puzzle topics pass on recent puzzle accuracy; book-only topics when every drill's latest try is solved."""
+def topic_steps(*, studied: bool, drills: dict, has_puzzles: bool, puzzles: dict) -> dict:
+    """A topic's checklist and where you are on it.
+
+    Steps (only those the topic offers): read (you ticked "I've read this"), find (every Capablanca
+    position's latest try solved), practice (>= 70% of your last 10–20 rated puzzles solved).
+    The topic is passed when every step is done. Status: new → studied (read) → practicing (any try) → passed.
+    Returns {"status", "progress" (mean of the steps' 0..1 progress), "steps": [...]}.
+    """
+    steps = [{"key": "read", "done": studied, "progress": 1.0 if studied else 0.0}]
+    if drills["total"]:
+        steps.append({"key": "find", "done": drills["solved"] == drills["total"],
+                      "progress": drills["solved"] / drills["total"],
+                      "solved": drills["solved"], "total": drills["total"]})
     if has_puzzles:
-        if puzzles["attempts"] >= PASS_MIN_PUZZLES and puzzles["solved"] / puzzles["attempts"] >= PASS_ACCURACY:
-            return "passed"
-    elif drills_total and drills_solved == drills_total:
-        return "passed"
-    if puzzles["attempts"] or drills_tried:
-        return "practising"
-    return "studied" if studied else "new"
+        n, ok = puzzles["attempts"], puzzles["solved"]
+        done = n >= PASS_MIN_PUZZLES and ok / n >= PASS_ACCURACY
+        # Short of 10 puzzles: how many you've done. 10+ but under 70%: nearly there, not finished.
+        progress = 1.0 if done else min(n / PASS_MIN_PUZZLES, 0.9)
+        steps.append({"key": "practice", "done": done, "progress": progress, "attempts": n, "solved": ok,
+                      "needed": PASS_MIN_PUZZLES, "accuracy_needed": PASS_ACCURACY})
+
+    if all(s["done"] for s in steps):
+        status = "passed"
+    elif puzzles["attempts"] or drills["tried"]:
+        status = "practicing"
+    else:
+        status = "studied" if studied else "new"
+    return {"status": status, "progress": sum(s["progress"] for s in steps) / len(steps), "steps": steps}

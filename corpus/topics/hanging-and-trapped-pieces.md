@@ -18,6 +18,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `hangingPiece` | 225,428 | 11,425 | 22,144 | 17,878 |
 | `trappedPiece` | 67,913 | 1,793 | 12,310 | 12,702 |
 
-## How to practise
+## How to practice
 
 Fast `hangingPiece` sets (aim for speed), then `trappedPiece`. Cross-check against your own game blunders.

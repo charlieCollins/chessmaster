@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Meter, SectionHead, Stat } from "../../ui";
 import { useNarrow } from "../../viewport";
-import type { LearnStatus, TopicState, TopicStatus } from "./api";
+import type { LearnStatus, StepKey, TopicState, TopicStatus } from "./api";
+import { stepStatus } from "./steps";
 
 const STATE_LABEL: Record<TopicState, string> = {
-  new: "Not started", studied: "Read", practising: "Practising", passed: "Passed",
+  new: "Not started", studied: "Read", practicing: "Practicing", passed: "Passed",
 };
 
 export function StateTag({ state }: { state: TopicState }) {
-  const cls = state === "passed" ? "tag win" : state === "practising" ? "tag accent" : "tag";
+  const cls = state === "passed" ? "tag win" : state === "practicing" ? "tag accent" : "tag";
   return <span className={cls}>{state === "passed" && "✓ "}{STATE_LABEL[state]}</span>;
 }
 
@@ -83,11 +84,11 @@ function RatingChart({ history, start }: { history: { at: string; rating: number
   );
 }
 
-function puzzleText(t: TopicStatus): string {
-  if (!t.has_puzzles) return "–";
-  const p = t.puzzles;
-  if (!p.attempts) return "None yet";
-  return `${p.solved} of ${p.attempts}`;
+/** One step's cell: ✓ when done, what's left otherwise, – when the topic has no such step. */
+function stepText(t: TopicStatus, key: StepKey): string {
+  const st = t.steps.find(x => x.key === key);
+  if (!st) return "–";
+  return st.done ? "✓ " + stepStatus(st) : stepStatus(st);
 }
 
 export default function Progress({ status, onOpen }: { status: LearnStatus; onOpen: (slug: string) => void }) {
@@ -101,8 +102,8 @@ export default function Progress({ status, onOpen }: { status: LearnStatus; onOp
       <div className="stats">
         <Stat value={Math.round(status.rating)} label="Puzzle rating" tone="var(--accent)" />
         <Stat value={`${status.counts.passed} of ${total}`} label="Topics passed" tone={status.counts.passed ? "var(--win)" : undefined} />
-        <Stat value={status.counts.practising} label="Practising" />
-        <Stat value={status.counts.studied} label="Read, not practised" />
+        <Stat value={status.counts.practicing} label="Practicing" />
+        <Stat value={status.counts.studied} label="Read, not practiced" />
         <Stat value={status.reviews_due} label={`Reviews due (${status.reviews_queued} queued)`} />
       </div>
 
@@ -110,12 +111,13 @@ export default function Progress({ status, onOpen }: { status: LearnStatus; onOp
       <div className="panel">
         {status.rating_history.length >= 2
           ? <RatingChart history={status.rating_history} start={start} />
-          : <p className="muted">Solve a few puzzles in any topic's Practise step and your rating's path shows up here.</p>}
+          : <p className="muted">Solve a few puzzles in any topic's Practice step and your rating's path shows up here.</p>}
       </div>
 
-      <SectionHead title="Topics" aside="Passed = 70% of your last 10 or more puzzles solved first try" />
+      <SectionHead title="Topics" />
       <p className="small muted" style={{ marginTop: -6, marginBottom: 14 }}>
-        Topics without puzzles pass when you find every Capablanca move. Click a topic to work on it.
+        A topic is passed when every step is done: tick “I've read this”, find Capablanca's move in every position,
+        and solve 10 puzzles with at least 70% right on the first try. Click a topic to work on it.
       </p>
       <div className="stack lg">
         {status.groups.map(g => (
@@ -127,9 +129,11 @@ export default function Progress({ status, onOpen }: { status: LearnStatus; onOp
                   <button key={t.slug} className="panel tight" onClick={() => onOpen(t.slug)}
                     style={{ height: "auto", display: "block", textAlign: "left", width: "100%" }}>
                     <div className="row between"><b style={{ fontWeight: 600 }}>{t.title}</b><StateTag state={t.status} /></div>
+                    <div style={{ marginTop: 8 }}><Meter value={t.progress} tone={t.status === "passed" ? "var(--win)" : undefined} /></div>
                     <div className="row xsmall muted" style={{ gap: "2px 14px", marginTop: 6, fontWeight: 400 }}>
-                      {t.has_puzzles && <span>Puzzles {puzzleText(t)}</span>}
-                      {t.drills.total > 0 && <span>Capablanca {t.drills.solved} of {t.drills.total}</span>}
+                      <span>Read {stepText(t, "read")}</span>
+                      {t.drills.total > 0 && <span>Find the move {stepText(t, "find")}</span>}
+                      {t.has_puzzles && <span>Practice {stepText(t, "practice")}</span>}
                       {t.reviews_queued > 0 && <span>{t.reviews_queued} to review</span>}
                       <span>{ago(t.last_activity ?? t.studied_at)}</span>
                     </div>
@@ -140,30 +144,28 @@ export default function Progress({ status, onOpen }: { status: LearnStatus; onOp
               <div className="table-wrap">
                 <table className="data-table" style={{ tableLayout: "fixed" }}>
                   <colgroup>
-                    <col style={{ width: "31%" }} /><col style={{ width: "13%" }} /><col style={{ width: "20%" }} />
-                    <col style={{ width: "14%" }} /><col style={{ width: "9%" }} /><col style={{ width: "13%" }} />
+                    <col style={{ width: "24%" }} /><col style={{ width: "14%" }} /><col style={{ width: "13%" }} />
+                    <col style={{ width: "15%" }} /><col style={{ width: "21%" }} /><col style={{ width: "13%" }} />
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>Topic</th><th>State</th><th>Puzzles solved</th>
-                      <th>Capablanca moves</th><th className="num">To review</th><th>Last worked on</th>
+                      <th>Topic</th><th>Progress</th><th>Read</th>
+                      <th>Find the move</th><th>Practice</th><th>Last worked on</th>
                     </tr>
                   </thead>
                   <tbody>
                     {g.topics.map(t => (
                       <tr key={t.slug} onClick={() => onOpen(t.slug)} style={{ cursor: "pointer" }}>
                         <td style={{ color: "var(--text-strong)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }} title={t.title}>{t.title}</td>
-                        <td><StateTag state={t.status} /></td>
                         <td>
-                          <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
-                            <span style={{ minWidth: 64 }}>{puzzleText(t)}</span>
-                            {t.has_puzzles && t.puzzles.attempts > 0 &&
-                              <div style={{ width: 80 }}><Meter value={t.puzzles.solved / t.puzzles.attempts}
-                                tone={t.status === "passed" ? "var(--win)" : undefined} /></div>}
+                          <div className="stack" style={{ gap: 4 }}>
+                            <StateTag state={t.status} />
+                            <div style={{ width: 90 }}><Meter value={t.progress} tone={t.status === "passed" ? "var(--win)" : undefined} /></div>
                           </div>
                         </td>
-                        <td>{t.drills.total ? `${t.drills.solved} of ${t.drills.total}` : "–"}</td>
-                        <td className="num">{t.reviews_queued || "–"}</td>
+                        <td className="small">{stepText(t, "read")}</td>
+                        <td className="small">{stepText(t, "find")}</td>
+                        <td className="small" style={{ whiteSpace: "normal" }}>{stepText(t, "practice")}</td>
                         <td className="muted">{ago(t.last_activity ?? t.studied_at)}</td>
                       </tr>
                     ))}

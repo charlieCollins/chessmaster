@@ -24,6 +24,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `bishopEndgame` | 84,915 | 2,927 | 7,835 | 7,928 |
 | `knightEndgame` | 51,526 | 1,898 | 4,471 | 4,725 |
 
-## How to practise
+## How to practice
 
 Capablanca diagrams 37–42 and 88 as play-it-out drills.

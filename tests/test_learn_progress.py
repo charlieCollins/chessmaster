@@ -9,7 +9,7 @@ from sqlalchemy import create_engine, inspect
 
 from backend.db import init_db
 from backend.learn_progress import (START_RATING, REVIEW_DAYS, expected_score, update_rating,
-                                    next_review, topic_progress, topic_status,
+                                    next_review, topic_progress, topic_steps,
                                     PASS_MIN_PUZZLES, PASS_ACCURACY)
 
 T = datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)
@@ -70,23 +70,47 @@ def _puz(attempts, solved):
     return {"attempts": attempts, "solved": solved, "accuracy": solved / attempts if attempts >= 5 else None}
 
 
-def test_status_new_then_studied():
-    assert topic_status(studied=False, has_puzzles=True, puzzles=_puz(0, 0), drills_total=2, drills_tried=0, drills_solved=0) == "new"
-    assert topic_status(studied=True, has_puzzles=True, puzzles=_puz(0, 0), drills_total=2, drills_tried=0, drills_solved=0) == "studied"
+def _steps(studied=False, drills=(0, 0, 0), puzzles=None):
+    total, tried, solved = drills
+    return topic_steps(studied=studied, drills={"total": total, "tried": tried, "solved": solved},
+                       has_puzzles=puzzles is not None, puzzles=_puz(*puzzles) if puzzles else _puz(0, 0))
 
 
-def test_status_practising_until_enough_good_puzzles():
+def test_a_topic_has_a_step_for_each_kind_of_work_it_offers():
+    assert [s["key"] for s in _steps()["steps"]] == ["read"]
+    assert [s["key"] for s in _steps(drills=(3, 0, 0))["steps"]] == ["read", "find"]
+    assert [s["key"] for s in _steps(drills=(3, 0, 0), puzzles=(0, 0))["steps"]] == ["read", "find", "practice"]
+
+
+def test_status_moves_new_studied_practicing_passed():
+    assert _steps(puzzles=(0, 0))["status"] == "new"
+    assert _steps(studied=True, puzzles=(0, 0))["status"] == "studied"
+    assert _steps(puzzles=(3, 3))["status"] == "practicing"
+    assert _steps(studied=True, drills=(2, 1, 1))["status"] == "practicing"
+
+
+def test_passing_needs_every_step_including_reading():
     assert (PASS_MIN_PUZZLES, PASS_ACCURACY) == (10, 0.7)
-    assert topic_status(studied=False, has_puzzles=True, puzzles=_puz(3, 3), drills_total=0, drills_tried=0, drills_solved=0) == "practising"
-    assert topic_status(studied=True, has_puzzles=True, puzzles=_puz(10, 6), drills_total=0, drills_tried=0, drills_solved=0) == "practising"
-    assert topic_status(studied=True, has_puzzles=True, puzzles=_puz(10, 7), drills_total=0, drills_tried=0, drills_solved=0) == "passed"
-    assert topic_status(studied=True, has_puzzles=True, puzzles=_puz(9, 9), drills_total=0, drills_tried=0, drills_solved=0) == "practising"
+    assert _steps(studied=False, puzzles=(10, 7))["status"] == "practicing"    # reading not ticked
+    assert _steps(studied=True, puzzles=(10, 7))["status"] == "passed"
+    assert _steps(studied=True, drills=(3, 3, 2), puzzles=(10, 7))["status"] == "practicing"
+    assert _steps(studied=True, drills=(3, 3, 3), puzzles=(10, 7))["status"] == "passed"
+    assert _steps(studied=True)["status"] == "passed"                           # reading-only topic
 
 
-def test_status_book_only_topic_passes_when_every_drill_is_solved():
-    kw = dict(studied=True, has_puzzles=False, puzzles=_puz(0, 0), drills_total=3)
-    assert topic_status(**kw, drills_tried=1, drills_solved=1) == "practising"
-    assert topic_status(**kw, drills_tried=3, drills_solved=2) == "practising"
-    assert topic_status(**kw, drills_tried=3, drills_solved=3) == "passed"
-    assert topic_status(studied=True, has_puzzles=False, puzzles=_puz(0, 0), drills_total=0,
-                        drills_tried=0, drills_solved=0) == "studied"     # nothing to pass
+def test_practice_step_progress_and_what_is_left():
+    def practice(*p):
+        return next(s for s in _steps(puzzles=p)["steps"] if s["key"] == "practice")
+    assert practice(4, 4)["progress"] == pytest.approx(0.4) and not practice(4, 4)["done"]
+    assert practice(10, 6)["progress"] == pytest.approx(0.9) and not practice(10, 6)["done"]   # enough, but < 70%
+    assert practice(9, 9)["progress"] == pytest.approx(0.9)
+    p = practice(10, 7)
+    assert p["done"] and p["progress"] == 1 and p["needed"] == 10 and p["accuracy_needed"] == 0.7
+    assert (p["attempts"], p["solved"]) == (10, 7)
+
+
+def test_find_step_counts_solved_positions_and_overall_progress_averages_steps():
+    s = _steps(studied=True, drills=(4, 3, 2), puzzles=(5, 5))
+    find = next(x for x in s["steps"] if x["key"] == "find")
+    assert (find["solved"], find["total"], find["progress"], find["done"]) == (2, 4, 0.5, False)
+    assert s["progress"] == pytest.approx((1 + 0.5 + 0.5) / 3)

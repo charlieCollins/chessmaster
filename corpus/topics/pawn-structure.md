@@ -23,6 +23,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 |---|---:|---:|---:|---:|
 | `advancedPawn` | 385,402 | 17,719 | 43,016 | 39,899 |
 
-## How to practise
+## How to practice
 
 Study Capablanca diagrams 89–97, then look for holes in your own analysed games.

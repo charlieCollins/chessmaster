@@ -105,7 +105,7 @@ function MoveCell({ m, currentPly, setCurrentPly, you, yourTint, onExplain }: Mo
         {m.classification && m.classification !== "good" && GLYPH[m.classification] && (
           <span style={{ fontSize: 11, opacity: 0.8 }}>{GLYPH[m.classification]}</span>
         )}
-        {/* Small check for good moves so they look different from unanalysed ones */}
+        {/* Small check for good moves so they look different from unanalyzed ones */}
         {m.classification === "good" && (
           <span style={{ fontSize: 10, opacity: 0.6, color: "var(--good)" }}>✓</span>
         )}
@@ -306,7 +306,7 @@ export default function Review({ gameId }: ReviewProps) {
   const analysisAction = !game.analyzed && (
     <div className="stack sm" style={{ alignItems: "flex-end" }}>
       <button onClick={runAnalysis} disabled={analyzing} className={analyzing ? undefined : "primary"}>
-        {analyzing ? "Checking every move…" : "Analyse this game"}
+        {analyzing ? "Checking every move…" : "Analyze this game"}
       </button>
       {analyzing && <div className="progress-track" style={{ marginTop: 0, width: 200 }}>
         <div className="progress-fill" style={{ width: `${Math.round(analyzeProgress * 100)}%` }} />
@@ -337,7 +337,7 @@ export default function Review({ gameId }: ReviewProps) {
         lead={lead}
         actions={<><GameIdBadge id={game.public_id} size={13} />{analysisAction}</>}
       />
-      {analyzeError && !game.analyzed && !analyzing && <p className="error" role="alert" style={{ marginTop: -12, marginBottom: 16 }}>The analysis didn't finish. Press “Analyse this game” to try again.</p>}
+      {analyzeError && !game.analyzed && !analyzing && <p className="error" role="alert" style={{ marginTop: -12, marginBottom: 16 }}>The analysis didn't finish. Press “Analyze this game” to try again.</p>}
 
       {accuracy && oppAccuracy && (
         <div className="stats" style={{ gridTemplateColumns: narrow ? "1fr" : "1fr 1fr", marginBottom: 24 }}>

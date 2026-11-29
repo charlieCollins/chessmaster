@@ -27,7 +27,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `opening` | 294,444 | 22,810 | 40,307 | 28,178 |
 | `attackingF2F7` | 45,447 | 3,209 | 3,826 | 2,351 |
 
-## How to practise
+## How to practice
 
 Learn → Openings for the lines; `opening` puzzles for the tactics that happen in them.
 

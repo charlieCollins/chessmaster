@@ -27,7 +27,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `exposedKing` | 186,491 | 6,250 | 22,760 | 24,750 |
 | `castling` | 2,520 | 2 | 57 | 241 |
 
-## How to practise
+## How to practice
 
 Opposition positions from Capablanca §13 (diagrams 27–31) as drills; then `zugzwang` puzzles.
 

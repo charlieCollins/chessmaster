@@ -25,6 +25,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `deflection` | 268,263 | 19,485 | 39,635 | 28,840 |
 | `attraction` | 224,811 | 8,319 | 41,323 | 34,009 |
 
-## How to practise
+## How to practice
 
 `deflection` and `attraction` in your band; for each, say out loud which defender is removed before moving.

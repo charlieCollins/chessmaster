@@ -15,6 +15,6 @@ K+Q, K+R, two bishops, bishop and knight — the techniques every player must kn
 - *Chess Fundamentals* (José Raúl Capablanca): [1. Some Simple Mates](../books/capablanca-chess-fundamentals/01-chapter-i-first-principles-endings-middle-game-and-openings.md#1-some-simple-mates) — diagrams 1, 2, 3, 4
 - *Chess Fundamentals* (José Raúl Capablanca): [15. How to Mate with a Knight and a Bishop](../books/capablanca-chess-fundamentals/02-chapter-ii-further-principles-in-end-game-play.md#15-how-to-mate-with-a-knight-and-a-bishop) — diagrams 43, 44
 
-## How to practise
+## How to practice
 
 Play each position from §1 and §15 against the engine until you mate inside the 50-move rule every time.

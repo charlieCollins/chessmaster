@@ -35,6 +35,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `operaMate` | 63,940 | 4,148 | 5,484 | 3,305 |
 | `pillsburysMate` | 67,644 | 4,021 | 5,537 | 2,980 |
 
-## How to practise
+## How to practice
 
 One pattern at a time (e.g. 20 `backRankMate`), then `mateIn2`/`mateIn3` mixed.

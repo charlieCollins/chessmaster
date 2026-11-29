@@ -26,7 +26,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `rookEndgame` | 334,185 | 18,100 | 31,255 | 24,766 |
 | `backRankMate` | 209,223 | 13,152 | 6,997 | 2,219 |
 
-## How to practise
+## How to practice
 
 Mate with K+R vs K from Capablanca diagram 2 against the engine until it takes < 20 moves, then `rookEndgame` puzzles.
 

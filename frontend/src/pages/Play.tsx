@@ -110,7 +110,7 @@ function engineModeTag(elo: number): string {
 type ColorChoice = "white" | "black" | "random";
 const SETUP_KEY = "playSetup";
 
-/** Last opponent/colour picked on this device (a convenience; may be unavailable). */
+/** Last opponent/color picked on this device (a convenience; may be unavailable). */
 function loadSetup(): { opponent: string; color: ColorChoice } | null {
   try {
     const v = JSON.parse(localStorage.getItem(SETUP_KEY) ?? "null");
@@ -706,7 +706,7 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
 
         <Field label="You play">
           <Segmented<ColorChoice>
-            label="Your colour" block value={colorChoice} onChange={setColorChoice}
+            label="Your color" block value={colorChoice} onChange={setColorChoice}
             options={[
               { value: "white", label: "♔ White" },
               { value: "black", label: "♚ Black" },
@@ -758,7 +758,7 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
   };
   const selectedText = selectedSquare ? selectedLabel(state.fen, selectedSquare) : null;
 
-  // Who you're playing, your colour, the game id
+  // Who you're playing, your color, the game id
   const gameInfoStrip = (
     <div className="row between">
       <div className="row" style={{ gap: 8 }}>
@@ -850,14 +850,14 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
     ["Best instead of mine", requestShowBestLast, showBestLastLoading, showBestLastLoading || !prevFen, showBestLastError,
       "What you should have played last move (doesn't count as assisted)"],
     ["Rate my last move", requestPrevBest, prevBestLoading, prevBestLoading || !prevFen, prevBestError,
-      "Colour your last move by how much it gave away"],
+      "Color your last move by how much it gave away"],
     ["Their best reply", requestReply, replyLoading, replyLoading || !replyFen, replyError,
       "The strongest answer to your last move"],
   ];
 
   const analysisSection = (
     <Panel tight title="Help" aside={
-      <label className="row small muted" style={{ gap: 8, cursor: "pointer" }} title="Colour every move, yours and the opponent's, by quality">
+      <label className="row small muted" style={{ gap: 8, cursor: "pointer" }} title="Color every move, yours and the opponent's, by quality">
         <input type="checkbox" checked={autoEval} onChange={e => setAutoEval(e.target.checked)}
           style={{ width: 18, height: 18, accentColor: "var(--accent)", cursor: "pointer" }} />
         Rate every move

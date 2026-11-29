@@ -27,7 +27,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `knightEndgame` | 51,526 | 1,898 | 4,471 | 4,725 |
 | `smotheredMate` | 24,506 | 2,059 | 2,744 | 524 |
 
-## How to practise
+## How to practice
 
 Start with `fork` puzzles in your band, then smothered mates; finish with Capablanca's diagrams 32–42 (knight vs bishop) played out against the engine.
 

@@ -102,7 +102,7 @@ const QUALITY_NAME: Record<Quality, string> = {
   best: "Best", good: "Good", inaccuracy: "Inaccuracy", mistake: "Mistake", blunder: "Blunder",
 };
 
-/** Colour key for move quality highlights. */
+/** Color key for move quality highlights. */
 export function QualityLegend({ qualities }: { qualities: readonly Quality[] }) {
   return (
     <div className="legend">

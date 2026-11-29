@@ -21,6 +21,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `skewer` | 137,063 | 11,692 | 16,665 | 11,647 |
 | `xRayAttack` | 22,102 | 1,888 | 4,036 | 2,209 |
 
-## How to practise
+## How to practice
 
 `pin` then `skewer` sets; mix them once each is solved fast.

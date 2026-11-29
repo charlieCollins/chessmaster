@@ -76,7 +76,7 @@ def build_topics(corpus: Path) -> list[Path]:
                 md.append(f"| `{theme}` | " + " | ".join(f"{c:,}" if isinstance(c, int) else c for c in counts) + " |")
             md.append("")
         if t.get("drill"):
-            md += ["## How to practise", "", t["drill"], ""]
+            md += ["## How to practice", "", t["drill"], ""]
         if t.get("app"):
             md += ["## In the app", "", t["app"], ""]
         path = corpus / "topics" / f"{t['slug']}.md"

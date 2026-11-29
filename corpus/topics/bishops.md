@@ -28,7 +28,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `doubleBishopMate` | 3,778 | 372 | 174 | 60 |
 | `bodenMate` | 3,784 | 608 | 378 | 142 |
 
-## How to practise
+## How to practice
 
 Diagonal `pin` puzzles first, then `bishopEndgame` in your band. Replay Capablanca's §30 ending (diagram 88) — a model of bishop vs knight.
 

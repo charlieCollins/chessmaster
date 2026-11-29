@@ -329,7 +329,7 @@ def explain(game_id: int, ply: int, db: Session = Depends(get_db), user: str = D
     Computed on first request (~1s on the shared engine) and cached on the move."""
     game = _own_game(db, game_id, user)
     if not game.analyzed:
-        raise HTTPException(400, "Analyse the game first")
+        raise HTTPException(400, "Analyze the game first")
     moves = db.query(Move).filter(Move.game_id == game_id).order_by(Move.ply).all()
     if not 1 <= ply <= len(moves):
         raise HTTPException(404, "No such move")

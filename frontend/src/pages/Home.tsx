@@ -160,7 +160,7 @@ export default function Home({ onPlay, onReview }: HomeProps) {
         <div className="panel tight" style={{ marginTop: 12 }}>
           <div className="row between small" style={{ marginBottom: 10 }}>
             <span style={{ fontWeight: 600 }}>Your moves</span>
-            <span className="muted">from {s.analyzed_games} analysed game{s.analyzed_games !== 1 ? "s" : ""}</span>
+            <span className="muted">from {s.analyzed_games} analyzed game{s.analyzed_games !== 1 ? "s" : ""}</span>
           </div>
           <div style={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", gap: 2 }} aria-hidden>
             {QUALITIES.map(k => s.move_counts[k] ? (
@@ -199,7 +199,7 @@ export default function Home({ onPlay, onReview }: HomeProps) {
                 <div className="row small muted" style={{ gap: "2px 14px" }}>
                   <span>As {row.player_color}</span>
                   <span>{Math.ceil(row.move_count / 2)} moves</span>
-                  <span>{row.accuracy !== null ? `${Math.round(row.accuracy)}% accuracy` : "Not analysed"}</span>
+                  <span>{row.accuracy !== null ? `${Math.round(row.accuracy)}% accuracy` : "Not analyzed"}</span>
                   {row.assisted && <span>Assisted</span>}
                   <span>{fmtDate(row.played_at)}</span>
                 </div>
@@ -235,7 +235,7 @@ export default function Home({ onPlay, onReview }: HomeProps) {
                     <td style={{ color: "var(--text-strong)", fontWeight: 500 }}>{opponentLabel(row.engine, row.engine_elo)}</td>
                     <td style={{ textTransform: "capitalize" }}>{row.player_color}</td>
                     <td className="num">{Math.ceil(row.move_count / 2)}</td>
-                    <td className="num" title={row.analyzed ? undefined : "Not analysed yet. Open Review to analyse it."}>
+                    <td className="num" title={row.analyzed ? undefined : "Not analyzed yet. Open Review to analyze it."}>
                       {row.accuracy !== null ? `${Math.round(row.accuracy)}%` : <span className="faint">–</span>}
                     </td>
                     <td className="muted">{fmtDate(row.played_at)}</td>

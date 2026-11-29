@@ -46,7 +46,7 @@ describe("selectionStyles", () => {
 });
 
 describe("layerStyles", () => {
-  it("keeps the last-move colour under a target dot", () => {
+  it("keeps the last-move color under a target dot", () => {
     const out = layerStyles({ f3: { backgroundColor: "red" } }, { f3: { backgroundImage: "dot" } });
     expect(out.f3).toEqual({ backgroundColor: "red", backgroundImage: "dot" });
   });
