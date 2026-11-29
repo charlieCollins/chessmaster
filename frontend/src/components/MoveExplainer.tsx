@@ -100,8 +100,8 @@ export default function MoveExplainer({ gameId, ply, orientation, onClose }: {
   return (
     <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="explain-title">
-        <div className="row between" style={{ alignItems: "flex-start", gap: 12 }}>
-          <div>
+        <div className="row between" style={{ alignItems: "flex-start", gap: 12, flexWrap: "nowrap" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div className="small muted">
               {moveNo(ply)} <b className="mono" style={{ color: q?.color }}>{data?.san ?? ""}{q?.glyph}</b>
               {q && <span style={{ color: q.color, marginLeft: 8 }}>{q.name}</span>}
@@ -127,7 +127,8 @@ export default function MoveExplainer({ gameId, ply, orientation, onClose }: {
         )}
 
         {data && line && (
-          <div className="explain-body">
+          // The board column is exactly the board's width, so nothing under it can move the board
+          <div className="explain-body" style={{ "--board-col": `${boardPx + 12}px` } as CSSProperties}>
             <div className="stack sm explain-text" style={{ minWidth: 0 }}>
               {data.details.map((d, i) => <p key={i} style={{ color: i === 0 ? "var(--text)" : "var(--text-muted)" }}>{d}</p>)}
               <div className="win-swing">
@@ -142,6 +143,8 @@ export default function MoveExplainer({ gameId, ply, orientation, onClose }: {
 
             <div className="stack sm explain-board" style={{ alignItems: "center" }}>
               <Segmented
+                block
+                className="explain-switch"
                 label="Which line"
                 value={which}
                 onChange={v => { setWhich(v); setStep(1); }}
