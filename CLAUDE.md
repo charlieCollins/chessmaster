@@ -87,11 +87,12 @@ to `CHESS_OWNER`. Links: `/?id=<public_id>` opens that game's Review (`frontend/
 - `frontend/src/boardTap.ts` — tap-to-move rules (`tapAction`: select / switch piece / move / deselect) and selection highlights (gold ring + dots on legal targets) shared by Play and SolveBoard; `viewport.ts` has `useNarrow` (≤768px phone layout) and `DRAG_ACTIVATION_PX` (12px on touch so taps aren't lost as tiny drags)
 - `frontend/src/classify.ts` — Win%-based move classification for live Play highlights (mirrors `game_utils.py`)
 - `frontend/src/pages/Home.tsx` — Dashboard: win/loss stats + completed game history table
-- `frontend/src/pages/Play.tsx` — Interactive board, play vs engine, color/ELO selection, eval bar, hint, best-reply
-- `frontend/src/pages/Review.tsx` — Annotated game replay with nav controls, run-analysis button, accuracy score
-- `frontend/src/pages/Learn.tsx` — Learn hub: Topics (cards by group with state + accuracy) / My progress (`learn/Progress.tsx`: rating chart, every topic's state: not started → read → practising → passed), review button, Openings card
-- `frontend/src/pages/learn/` — `TopicLesson` (Read → Find the move → Practise), `SolveBoard` (solve a line on the board: first try counts, retry, show solution, promotion), `solveLine.ts` (pure solving rules, vitest), `BookText`, `ReviewSession`, `api.ts` (typed `/api/learn` client), `PieceLessons.tsx` + `Openings.tsx` (the original hand-written lessons), `shared.tsx`/`boardUtils.ts`
-- `backend/learn_api.py` — `/api/learn` router; `learn_content.py` (topics + book.json → lessons/drills); `learn_progress.py` (Elo puzzle rating, 1/3/7/21-day review schedule, topic progress)
+- `frontend/src/pages/Play.tsx` — Interactive board, play vs engine, color/ELO selection, eval bar, hint, best-reply; the result card appears 1.2s after the final move (RESULT_REVEAL_MS), under the board
+- `frontend/src/pages/Review.tsx` — Annotated game replay with nav controls, run-analysis button, accuracy score; clicking a flagged move (or Why?) opens `components/MoveExplainer.tsx`
+- `backend/explain.py` — "Why was this a mistake?": Stockfish's line after the move played and after the best move, read by fixed rules (allows mate › missed mate › loses material › missed material › positional); material is counted at the first quiet position after 4 plies
+- `frontend/src/pages/Learn.tsx` — Learn hub: Topics (cards by group with state + accuracy) / My progress (`learn/Progress.tsx`: rating chart, every topic's state: not started → read → practicing → passed), review button, Openings card
+- `frontend/src/pages/learn/` — `TopicLesson` (Read → Find the move → Practice; the step tabs are the topic's checklist, `steps.tsx` has their wording), `SolveBoard` (solve a line on the board: first try counts, retry, show solution, promotion), `solveLine.ts` (pure solving rules, vitest), `BookText`, `ReviewSession`, `api.ts` (typed `/api/learn` client), `PieceLessons.tsx` + `Openings.tsx` (the original hand-written lessons), `shared.tsx`/`boardUtils.ts`
+- `backend/learn_api.py` — `/api/learn` router; `learn_content.py` (topics + book.json → lessons/drills); `learn_progress.py` (Elo puzzle rating, 1/3/7/21-day review schedule, topic progress, `topic_steps` = the pass rule)
 - `frontend/src/data/openings.ts` — Opening data: 18 openings (58 lines) with SAN move sequences
 
 ## API Endpoints
@@ -108,6 +109,7 @@ to `CHESS_OWNER`. Links: `/?id=<public_id>` opens that game's Review (`frontend/
 | POST | `/api/game/{id}/resign` | Resign the game |
 | DELETE | `/api/game/{id}` | Delete a game and its moves |
 | POST | `/api/game/{id}/analyze` | Run post-game Stockfish analysis (~4–30s). Idempotent: returns `already_analyzed` if done (Play auto-analyzes at game end) |
+| GET | `/api/game/{id}/explain/{ply}` | Why move `ply` was good/bad: `headline`, `details`, `kind`, win% before/after, `played_line` + `best_line` (uci/san). ~1s on the hint engine, then cached in `moves.explanation` (`EXPLAIN_VERSION` bump recomputes). 400 if not analyzed |
 | GET | `/api/game/{id}/hint` | Best move for current position (marks game `assisted=1`) |
 | POST | `/api/engine/best` | Best move for any FEN (`{fen}`) — NOT tracked as assisted; rejects impossible positions (they crash Stockfish) |
 | GET | `/api/games` | List completed games (with player `accuracy`) |
@@ -117,8 +119,10 @@ to `CHESS_OWNER`. Links: `/?id=<public_id>` opens that game's Review (`frontend/
 | GET | `/api/learn/topics/{slug}/puzzles?n=10` | Unseen quality Lichess puzzles near your rating (±150, widened to ±300); 503 if the puzzle DB isn't built |
 | POST | `/api/learn/attempts` | Record a try (`kind` puzzle/book, `context` lesson/review, `solved` first try, `revealed`). Only a first lesson attempt at a puzzle is rated; misses enter the review queue |
 | GET | `/api/learn/reviews` | Positions due for review, oldest first |
-| GET | `/api/learn/status` | Per-topic state (`new`/`studied`/`practising`/`passed`), puzzle + drill counts, reviews queued, last activity; `rating_history`, `counts`. Passed = ≥70% of the last 10–20 rated puzzles (book-only topics: every drill's latest try solved) |
-| POST | `/api/learn/topics/{slug}/studied` | Mark a topic's reading as opened (first time only) |
+| GET | `/api/learn/status` | Per-topic state (`new`/`studied`/`practicing`/`passed`), `progress` 0–1, `steps`, puzzle + drill counts, reviews queued, last activity; `rating_history`, `counts` |
+| POST / DELETE | `/api/learn/topics/{slug}/studied` | Tick / untick "I've read this" (the Read step) |
+
+**Passing a topic** (`topic_steps`): every step the topic has must be done — Read (ticked), Find the move (every Capablanca position's latest try solved), Practice (≥70% of the last 10–20 rated puzzles, at least 10). `/api/learn/topics` carries each topic's `status`, `progress`, `steps` plus course `passed`/`total`. UI copy is US English (practice, analyze, color).
 | POST | `/api/learn/judge` | `{fen, move, expected}` → is a different move in a book drill also good (win% loss < 5) or mate? |
 
 **Note on `GET /api/game/{id}` moves:** Per-move `eval_cp` and `eval_loss_cp` are stored in the DB during analysis but NOT returned in the response. Only `classification` and `best_uci` are returned. Live evals are returned during gameplay via `POST /api/game/{id}/move`; both come from the full-strength engine.
@@ -204,6 +208,7 @@ moves
   eval_loss_cp  FLOAT       -- raw centipawns lost vs the best move, 0–2000 (nullable, populated during analysis;
                             -- added to old DBs by init_db() migration). Classification uses win%, not this.
   best_uci       TEXT       -- Stockfish's best move UCI string at that position (populated during analysis, nullable)
+  explanation    TEXT       -- cached JSON from explain.py (first "why?" click; nullable)
   UNIQUE INDEX ux_moves_game_ply (game_id, ply)
 
 learn_attempts   -- every try at a Learn position (the daily trainer's input)

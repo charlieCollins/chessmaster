@@ -31,7 +31,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `underPromotion` | 1,139 | 98 | 116 | 138 |
 | `enPassant` | 8,715 | 16 | 466 | 1,332 |
 
-## How to practise
+## How to practice
 
 Capablanca §2–3 and §11–12 positions as play-it-out drills, then `pawnEndgame` and `promotion` puzzles.
 

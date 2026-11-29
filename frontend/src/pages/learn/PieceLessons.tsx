@@ -271,7 +271,7 @@ export function BishopsLesson({ onBack }: { onBack: () => void }) {
     ...sq(["c3","e5"], "rgba(201,168,76,0.35)"),
   };
 
-  // Tip 6 — blocking diagonal: enemy bishop on a8, our pawn on d5 neutralises it
+  // Tip 6 — blocking diagonal: enemy bishop on a8, our pawn on d5 neutralizes it
   const blockStyles = {
     ...sq(["a8"], "rgba(224,90,90,0.65)"),
     ...sq(["d5"], GREEN),
@@ -382,12 +382,12 @@ export function BishopsLesson({ onBack }: { onBack: () => void }) {
 
           <TipCard
             title="Block the Long Diagonal"
-            body="The most effective counter to an aggressive bishop is to close its diagonal with a pawn. Unlike a piece, a pawn cannot be chased away by the enemy bishop — it simply sits on the key square and neutralises the attacker for the rest of the game. Identify the bishop's key diagonal, find the square that cuts it in half, and plant a pawn there. The bishop becomes a passive spectator unable to contribute to the attack. The square to block is usually the one that splits the diagonal closest to your own position."
+            body="The most effective counter to an aggressive bishop is to close its diagonal with a pawn. Unlike a piece, a pawn cannot be chased away by the enemy bishop — it simply sits on the key square and neutralizes the attacker for the rest of the game. Identify the bishop's key diagonal, find the square that cuts it in half, and plant a pawn there. The bishop becomes a passive spectator unable to contribute to the attack. The square to block is usually the one that splits the diagonal closest to your own position."
           >
             <MiniBoard
               fen="b7/8/8/3P4/8/8/8/7K w - - 0 1"
               styles={blockStyles}
-              caption="Black bishop on a8 (red) neutralised — white pawn on d5 (green) blocks the diagonal; king on h1 is completely safe"
+              caption="Black bishop on a8 (red) neutralized — white pawn on d5 (green) blocks the diagonal; king on h1 is completely safe"
             />
           </TipCard>
 
@@ -591,7 +591,7 @@ export function RooksLesson({ onBack }: { onBack: () => void }) {
 
           <TipCard
             title="Connect Your Rooks — The First Priority"
-            body="An unconnected rook is a rook that has to defend itself. Connected rooks — nothing between them on the back rank — can instantly shift to any file, defend each other, and double on any open file in one move. Connecting your rooks is the first major milestone of the opening: develop your knights and bishops, castle, then clear the back rank. Until your rooks are connected, your position is not fully mobilised. Unconnected rooks are a sign that development is incomplete."
+            body="An unconnected rook is a rook that has to defend itself. Connected rooks — nothing between them on the back rank — can instantly shift to any file, defend each other, and double on any open file in one move. Connecting your rooks is the first major milestone of the opening: develop your knights and bishops, castle, then clear the back rank. Until your rooks are connected, your position is not fully mobilized. Unconnected rooks are a sign that development is incomplete."
           >
             <MiniBoard
               fen="4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1"
@@ -1101,12 +1101,12 @@ export function KingsLesson({ onBack }: { onBack: () => void }) {
 
           <TipCard
             title="Castle Early"
-            body="Castling tucks the king behind a wall of pawns and connects your rooks. An uncastled king in the centre is a constant target — your opponent can open the e- or d-file and attack it directly. As a rule of thumb, castle before move 10."
+            body="Castling tucks the king behind a wall of pawns and connects your rooks. An uncastled king in the center is a constant target — your opponent can open the e- or d-file and attack it directly. As a rule of thumb, castle before move 10."
           >
             <MiniBoard
               fen="r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 5"
               styles={exposedKing}
-              caption="Ke1 exposed in the centre — any open file becomes dangerous"
+              caption="Ke1 exposed in the center — any open file becomes dangerous"
             />
             <MiniBoard
               fen="r1bq1rk1/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w - - 6 7"
@@ -1141,7 +1141,7 @@ export function KingsLesson({ onBack }: { onBack: () => void }) {
 
           <TipCard
             title="Centralize the King"
-            body="When most pieces are traded off, the king transforms from liability to weapon. A centralised king controls 8 squares — more than any other piece. A king stuck in the corner controls only 3. March it to the centre as soon as queens come off the board."
+            body="When most pieces are traded off, the king transforms from liability to weapon. A centralized king controls 8 squares — more than any other piece. A king stuck in the corner controls only 3. March it to the center as soon as queens come off the board."
           >
             <MiniBoard
               fen="8/8/8/8/3K4/8/8/8 w - - 0 1"

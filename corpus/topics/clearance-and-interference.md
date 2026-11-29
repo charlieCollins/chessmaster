@@ -20,6 +20,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `interference` | 22,305 | 1,043 | 3,292 | 3,209 |
 | `intermezzo` | 74,094 | 2,807 | 11,349 | 10,348 |
 
-## How to practise
+## How to practice
 
-Mixed sets of these three themes — they're rarer, so recognising them is the skill.
+Mixed sets of these three themes — they're rarer, so recognizing them is the skill.

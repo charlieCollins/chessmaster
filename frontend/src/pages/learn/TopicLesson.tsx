@@ -1,14 +1,17 @@
 // frontend/src/pages/learn/TopicLesson.tsx
-// One topic: Read (ideas + Capablanca) → Find the move (his diagrams) → Practise (Lichess puzzles).
-import { useEffect, useState } from "react";
-import { getPuzzles, getTopic, judge, markStudied, postAttempt, type Puzzle, type TopicDetail } from "./api";
+// One topic: Read (ideas + Capablanca) → Find the move (his diagrams) → Practice (Lichess puzzles).
+// The step tabs are the topic's checklist: each shows what's left, and passing needs every step.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getPuzzles, getTopic, getTopics, judge, postAttempt, setRead,
+  type Puzzle, type StepKey, type TopicDetail, type TopicSummary } from "./api";
+import { STEP_LABEL, stepGoal, stepStatus, stepsDone } from "./steps";
 import { PageHead } from "../../ui";
 import BookText from "./BookText";
 import { PIECE_LESSONS } from "./lessonMap";
 import SolveBoard, { type SolveResult } from "./SolveBoard";
 import { drillToLine, lichessToLine } from "./solveLine";
 
-type Step = "read" | "find" | "practise";
+type Step = StepKey;
 const VISITED_KEY = "learn.visited.";
 
 function visitedBefore(slug: string): boolean {
@@ -19,15 +22,38 @@ function markVisited(slug: string): void {
   try { localStorage.setItem(VISITED_KEY + slug, "1"); } catch { /* storage unavailable */ }
 }
 
-function StepTabs({ steps, step, onStep }: { steps: [Step, string][]; step: Step; onStep: (s: Step) => void }) {
+function StepTabs({ summary, steps, step, onStep }: {
+  summary: TopicSummary | null; steps: Step[]; step: Step; onStep: (s: Step) => void;
+}) {
+  const info = new Map(summary?.steps.map(x => [x.key, x]) ?? []);
   return (
-    <div className="tabs" role="tablist" aria-label="Lesson steps">
-      {steps.map(([s, label], i) => (
-        <button key={s} role="tab" aria-selected={step === s} onClick={() => onStep(s)}>
-          <span className="step-no">{i + 1}</span>{label}
-        </button>
-      ))}
+    <div className="step-tabs" role="tablist" aria-label="Steps to pass this topic"
+      style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+      {steps.map((s, i) => {
+        const st = info.get(s);
+        return (
+          <button key={s} role="tab" aria-selected={step === s} onClick={() => onStep(s)} title={st ? stepGoal(st) : undefined}
+            className={st?.done ? "done" : undefined}>
+            <span className="step-no" aria-hidden>{st?.done ? "✓" : i + 1}</span>
+            <span className="step-text">
+              <span className="step-name">{STEP_LABEL[s]}</span>
+              {st && <span className="step-sub">{stepStatus(st)}</span>}
+            </span>
+            {st && <span className="step-meter" aria-hidden><i style={{ width: `${Math.round(st.progress * 100)}%` }} /></span>}
+          </button>
+        );
+      })}
     </div>
+  );
+}
+
+/** "I've read this": the Read step is done when you say so. */
+function ReadCheck({ checked, onChange, big }: { checked: boolean; onChange: (v: boolean) => void; big?: boolean }) {
+  return (
+    <label className={`read-check${checked ? " on" : ""}${big ? " big" : ""}`}>
+      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
+      <span>I've read this</span>
+    </label>
   );
 }
 
@@ -36,9 +62,19 @@ export function BackLink({ onClick, label = "Learn" }: { onClick: () => void; la
   return <button className="quiet sm back-link" onClick={onClick}>‹ {label}</button>;
 }
 
-function Read({ topic, onOpenLesson }: { topic: TopicDetail; onOpenLesson: () => void }) {
+function Read({ topic, onOpenLesson, read, onRead, next, passed }: {
+  topic: TopicDetail; onOpenLesson: () => void; read: boolean | null; onRead: (v: boolean) => void;
+  next: { label: string; go: () => void } | null;    // the first step still to do after reading
+  passed: boolean;
+}) {
   return (
     <div className="stack lg">
+      {read !== null && (
+        <div className="row between" style={{ gap: 12 }}>
+          <span className="small muted">{read ? "You've marked this as read." : "Read it through, then tick the box. That's step 1 of passing this topic."}</span>
+          <ReadCheck checked={read} onChange={onRead} />
+        </div>
+      )}
       {topic.ideas.length > 0 && (
         <section>
           <h2 style={{ fontSize: 21, marginBottom: 10 }}>Key ideas</h2>
@@ -54,7 +90,7 @@ function Read({ topic, onOpenLesson }: { topic: TopicDetail; onOpenLesson: () =>
       )}
       {topic.drill_tip && (
         <section>
-          <h2 style={{ fontSize: 21, marginBottom: 8 }}>How to practise</h2>
+          <h2 style={{ fontSize: 21, marginBottom: 8 }}>How to practice</h2>
           <p className="muted">{topic.drill_tip}</p>
         </section>
       )}
@@ -65,16 +101,30 @@ function Read({ topic, onOpenLesson }: { topic: TopicDetail; onOpenLesson: () =>
           <BookText blocks={s.blocks} diagrams={topic.diagrams} />
         </section>
       ))}
+      {read !== null && (
+        <div className="panel row between" style={{ gap: 16 }}>
+          <div>
+            <h3>{read ? "Reading done" : "Finished reading?"}</h3>
+            <p className="small muted">{!read ? "Tick the box to complete this step."
+              : passed ? "Every step of this topic is done."
+              : next ? `Next: ${next.label}.` : "Nothing else to do here."}</p>
+          </div>
+          <div className="row" style={{ gap: 12 }}>
+            <ReadCheck checked={read} onChange={onRead} big />
+            {read && !passed && next && <button className="primary" onClick={next.go}>Go to {next.label}</button>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function FindTheMove({ topic }: { topic: TopicDetail }) {
+function FindTheMove({ topic, onAttempt }: { topic: TopicDetail; onAttempt: () => void }) {
   const [i, setI] = useState(0);
   const [round, setRound] = useState(0);              // bump to re-try the same drill
   const drill = topic.drills[i];
   const onResult = (r: SolveResult) => {
-    postAttempt({ kind: "book", ref: drill.ref, topic: topic.slug, context: "lesson", ...r }).catch(() => {});
+    postAttempt({ kind: "book", ref: drill.ref, topic: topic.slug, context: "lesson", ...r }).then(onAttempt).catch(() => {});
   };
   return (
     <div>
@@ -96,7 +146,7 @@ function FindTheMove({ topic }: { topic: TopicDetail }) {
   );
 }
 
-function Practise({ topic }: { topic: TopicDetail }) {
+function Practice({ topic, onAttempt }: { topic: TopicDetail; onAttempt: () => void }) {
   const [puzzles, setPuzzles] = useState<Puzzle[] | null>(null);
   const [rating, setRating] = useState<number | null>(null);
   const [i, setI] = useState(0);
@@ -143,6 +193,7 @@ function Practise({ topic }: { topic: TopicDetail }) {
           setDelta(`${Math.round(a.rating_before)} → ${Math.round(a.rating_after)} (${d >= 0 ? "+" : ""}${d})`);
           setRating(a.rating_after);
         }
+        onAttempt();
       })
       .catch(() => {});
   };
@@ -159,49 +210,106 @@ function Practise({ topic }: { topic: TopicDetail }) {
   );
 }
 
-export default function TopicLesson({ slug, onBack }: { slug: string; onBack: () => void }) {
+export default function TopicLesson({ slug, onBack, onOpenTopic }: {
+  slug: string; onBack: () => void; onOpenTopic: (slug: string) => void;
+}) {
   const [topic, setTopic] = useState<TopicDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("read");
   const [lesson, setLesson] = useState(false);
+  const [all, setAll] = useState<TopicSummary[]>([]);         // every topic's checklist, in course order
+  const [celebrate, setCelebrate] = useState(false);
+  const lastStatus = useRef<string | null>(null);
+
+  const summary = all.find(t => t.slug === slug) ?? null;
+  const refresh = useCallback(() => getTopics().then(d => {
+    const topics = d.groups.flatMap(g => g.topics);
+    const me = topics.find(t => t.slug === slug);
+    // Finishing the last step during this visit gets a moment of its own
+    if (me && lastStatus.current !== null && lastStatus.current !== "passed" && me.status === "passed") setCelebrate(true);
+    lastStatus.current = me?.status ?? null;
+    setAll(topics);
+    return me;
+  }), [slug]);
 
   const [visited] = useState(() => visitedBefore(slug));   // read once, before this visit is recorded
   useEffect(() => {
     markVisited(slug);
-    getTopic(slug)
-      .then(t => {
+    Promise.all([getTopic(slug), refresh().catch(() => undefined)])
+      .then(([t, me]) => {
         setTopic(t);
-        if (visited && t.themes.length) setStep("practise");
+        // Coming back: open the first step that isn't done yet
+        if (visited && me) setStep(me.steps.find(x => !x.done)?.key ?? me.steps[me.steps.length - 1].key);
       })
       .catch(e => setError(String(e.message ?? e)));
-  }, [slug, visited]);
+  }, [slug, visited, refresh]);
 
-  // Opening the reading counts as having studied the topic (shown on My progress)
-  useEffect(() => {
-    if (topic && step === "read") markStudied(topic.slug).catch(() => {});
-  }, [topic, step]);
+  const onRead = (v: boolean) => {
+    // Show the tick at once; the server's answer follows
+    setAll(ts => ts.map(t => t.slug !== slug ? t : { ...t, steps: t.steps.map(x => x.key === "read" ? { ...x, done: v, progress: v ? 1 : 0 } : x) }));
+    setRead(slug, v).then(refresh).catch(() => refresh());
+  };
 
   if (lesson && PIECE_LESSONS[slug]) {
     const Lesson = PIECE_LESSONS[slug];
     return <Lesson onBack={() => setLesson(false)} />;
   }
 
-  const steps: [Step, string][] = [["read", "Read"]];
-  if (topic?.drills.length) steps.push(["find", "Find the move"]);
-  if (topic?.themes.length) steps.push(["practise", "Practise"]);
+  const steps: Step[] = ["read"];
+  if (topic?.drills.length) steps.push("find");
+  if (topic?.themes.length) steps.push("practice");
+  // After reading: the first other step that isn't done
+  const nextStep = summary?.steps.find(x => x.key !== "read" && !x.done)?.key ?? null;
+  const done = summary ? stepsDone(summary.steps) : 0;
+  const passed = summary?.status === "passed";
+  // The next topic in the course that isn't passed yet
+  const here = all.findIndex(t => t.slug === slug);
+  const next = [...all.slice(here + 1), ...all.slice(0, Math.max(here, 0))].find(t => t.status !== "passed") ?? null;
 
   return (
     <div>
       <BackLink onClick={onBack} />
-      <PageHead title={topic?.title ?? "Loading…"} lead={topic?.summary} />
+      <PageHead title={topic?.title ?? "Loading…"} lead={topic?.summary}
+        actions={passed && !celebrate ? <span className="tag win">✓ Passed</span> : undefined} />
       {error && <p className="error" role="alert">{error}</p>}
+
+      {celebrate && (
+        <div className="panel celebrate" role="status">
+          <span className="celebrate-mark" aria-hidden>✓</span>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <h2>Topic passed</h2>
+            <p className="muted">Every step of {topic?.title ?? "this topic"} is done.</p>
+          </div>
+          <div className="btn-row">
+            {next && <button className="primary" onClick={() => onOpenTopic(next.slug)}>Next topic: {next.title}</button>}
+            <button onClick={onBack}>Back to Learn</button>
+          </div>
+        </div>
+      )}
+
       {topic && (
         <>
-          <StepTabs steps={steps} step={step} onStep={setStep} />
-          {step === "read" && <Read topic={topic} onOpenLesson={() => setLesson(true)} />}
-          {step === "find" && <FindTheMove topic={topic} />}
-          {step === "practise" && (topic.puzzles_available
-            ? <Practise topic={topic} />
+          {summary && (
+            <div className="topic-progress">
+              <div className="row between small">
+                <span>{passed
+                  ? <b style={{ color: "var(--win)" }}>Passed. Every step is done.</b>
+                  : <><b>{done} of {summary.steps.length} steps done.</b> <span className="muted">Finish them all to pass this topic.</span></>}</span>
+                <span className="mono muted">{Math.round(summary.progress * 100)}%</span>
+              </div>
+              <div className="meter" style={{ height: 8, marginTop: 8 }}>
+                <i style={{ width: `${Math.round(summary.progress * 100)}%`, background: passed ? "var(--win)" : undefined }} />
+              </div>
+            </div>
+          )}
+          <StepTabs summary={summary} steps={steps} step={step} onStep={setStep} />
+          {step === "read" && <Read topic={topic} onOpenLesson={() => setLesson(true)}
+            read={summary ? !!summary.steps.find(x => x.key === "read")?.done : null} onRead={onRead}
+            passed={passed}
+            next={nextStep ? { label: STEP_LABEL[nextStep], go: () => { setStep(nextStep); window.scrollTo({ top: 0 }); } } : null} />}
+          {step === "find" && <FindTheMove topic={topic} onAttempt={refresh} />}
+          {step === "practice" && (topic.puzzles_available
+            ? <Practice topic={topic} onAttempt={refresh} />
             : <p className="muted">The puzzle database isn't installed on this server yet.</p>)}
         </>
       )}

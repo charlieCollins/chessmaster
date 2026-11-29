@@ -23,7 +23,7 @@ One page per Learn topic, joining the corpus up: key ideas, where the books teac
 - [Removing the defender](removing-the-defender.md) — Multi-move ideas that win by eliminating, luring away (deflection) or luring in (attraction) a key piece.
 - [Clearance, interference, in-between moves](clearance-and-interference.md) — Move-order tricks: clear a line or square, cut a defender's line, or insert a stronger move first.
 - [Sacrifices and attacking the king](sacrifices-and-king-attacks.md) — Bring more attackers than defenders, then break the king's shelter — Capablanca's attacking chapters.
-- [Mating patterns](mating-patterns.md) — Named mates you should recognise instantly — back rank, smothered, Arabian, Anastasia and more.
+- [Mating patterns](mating-patterns.md) — Named mates you should recognize instantly — back rank, smothered, Arabian, Anastasia and more.
 - [Calculation and quiet moves](calculation.md) — Longer combinations and the quiet move in the middle of them — seeing several moves ahead.
 
 ## Endgames
@@ -36,6 +36,6 @@ One page per Learn topic, joining the corpus up: key ideas, where the books teac
 
 ## Strategy
 
-- [Opening principles](opening-principles.md) — Develop, control the centre, castle — and avoid the classic traps.
+- [Opening principles](opening-principles.md) — Develop, control the center, castle — and avoid the classic traps.
 - [Initiative and planning](initiative-and-planning.md) — Keep making threats, attack where you're stronger, and switch sides at the right moment.
 - [Pawn structure and weak squares](pawn-structure.md) — Holes, outposts and pawn majorities — the long-term features plans are built on.

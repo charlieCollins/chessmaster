@@ -23,6 +23,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `mateIn4` | 29,225 | 1,048 | 5,380 | 5,938 |
 | `defensiveMove` | 373,770 | 5,804 | 24,076 | 35,789 |
 
-## How to practise
+## How to practice
 
 Fewer, harder puzzles: solve the whole line in your head before touching a piece; `long` then `veryLong`.

@@ -39,7 +39,7 @@ export default function ReviewSession({ onBack }: { onBack: () => void }) {
   if (error) return <div>{header}<p className="error" role="alert">{error}</p></div>;
   if (!items) return <div>{header}<p className="muted">Loading…</p></div>;
   if (items.length === 0)
-    return <div>{header}<div className="empty-state"><h3>Nothing due</h3><p style={{ margin: "0 auto" }}>Come back tomorrow, or practise a topic.</p></div></div>;
+    return <div>{header}<div className="empty-state"><h3>Nothing due</h3><p style={{ margin: "0 auto" }}>Come back tomorrow, or practice a topic.</p></div></div>;
 
   if (i >= items.length) {
     const solved = results.filter(Boolean).length;

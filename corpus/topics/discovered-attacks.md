@@ -24,6 +24,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `discoveredCheck` | 108,795 | 7,008 | 14,672 | 14,506 |
 | `doubleCheck` | 32,410 | 2,306 | 4,620 | 4,765 |
 
-## How to practise
+## How to practice
 
 `discoveredAttack` puzzles; then the Capablanca middlegame combinations in §4.

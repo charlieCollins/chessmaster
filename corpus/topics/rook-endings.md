@@ -26,6 +26,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `rookEndgame` | 334,185 | 18,100 | 31,255 | 24,766 |
 | `queenRookEndgame` | 46,811 | 3,331 | 3,682 | 2,231 |
 
-## How to practise
+## How to practice
 
 Capablanca §28–29 positions, then `rookEndgame` puzzles in your band.

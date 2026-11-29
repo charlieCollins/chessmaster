@@ -31,6 +31,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `kingsideAttack` | 541,607 | 33,783 | 51,436 | 35,820 |
 | `queensideAttack` | 93,959 | 6,618 | 9,759 | 6,865 |
 
-## How to practise
+## How to practice
 
 Read one Capablanca game a week (games.pgn) and guess his move at each diagram before reading on.

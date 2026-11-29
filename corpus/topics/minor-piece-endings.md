@@ -6,8 +6,8 @@ Good bishop vs bad bishop, bishop vs knight, knight endings that behave like paw
 
 ## Key ideas
 
-- Bishop vs knight: open board and pawns on both wings favour the bishop.
-- Put your pawns on the opposite colour to your bishop; attack pawns fixed on your bishop's colour.
+- Bishop vs knight: open board and pawns on both wings favor the bishop.
+- Put your pawns on the opposite color to your bishop; attack pawns fixed on your bishop's color.
 - Knight endings are like pawn endings — king activity and outside passers decide.
 
 ## From the books
@@ -24,6 +24,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `bishopEndgame` | 84,915 | 2,927 | 7,835 | 7,928 |
 | `knightEndgame` | 51,526 | 1,898 | 4,471 | 4,725 |
 
-## How to practise
+## How to practice
 
 Capablanca diagrams 37–42 and 88 as play-it-out drills.

@@ -1,4 +1,5 @@
 # backend/main.py
+import json
 import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Depends
@@ -15,6 +16,7 @@ from .learn_api import router as learn_router
 from .identity import current_user
 from .game_utils import reconstruct_board, generate_pgn, accuracy_summary
 from .analysis import analyze_game
+from .explain import EXPLAIN_VERSION, explain_move
 from .game_files import write_game_file, delete_game_file, write_missing_game_files
 from .config import CORS_ORIGINS, HINT_TIME, ENGINE_MOVE_TIME, LIVE_EVAL_TIME, DEFAULT_ENGINE_ELO, MAIA_LEVELS
 
@@ -319,6 +321,42 @@ def analyze(game_id: int, db: Session = Depends(get_db), user: str = Depends(cur
             raise HTTPException(500, f"Analysis failed: {e}")
     write_game_file(game_id, db)
     return {"status": "analyzed", "game_id": game_id}
+
+
+@app.get("/api/game/{game_id}/explain/{ply}")
+def explain(game_id: int, ply: int, db: Session = Depends(get_db), user: str = Depends(current_user)):
+    """Why move `ply` was good or bad: Stockfish's lines after it and after the best move, in plain words.
+    Computed on first request (~1s on the shared engine) and cached on the move."""
+    game = _own_game(db, game_id, user)
+    if not game.analyzed:
+        raise HTTPException(400, "Analyze the game first")
+    moves = db.query(Move).filter(Move.game_id == game_id).order_by(Move.ply).all()
+    if not 1 <= ply <= len(moves):
+        raise HTTPException(404, "No such move")
+    move = moves[ply - 1]
+    if move.explanation:
+        cached = json.loads(move.explanation)
+        if cached.get("v") == EXPLAIN_VERSION:
+            return cached
+    if not move.best_uci:
+        raise HTTPException(400, "This move has no engine analysis")
+
+    board = chess.Board()
+    for m in moves[:ply - 1]:
+        board.push_uci(m.uci)
+    mover_is_white = ply % 2 == 1
+    try:
+        ex = explain_move(
+            board, chess.Move.from_uci(move.uci), chess.Move.from_uci(move.best_uci),
+            eval_before=moves[ply - 2].eval_cp if ply > 1 else None, eval_after=move.eval_cp,
+            yours=(game.player_color == "white") == mover_is_white, run_engine=run_hint_engine,
+        )
+    except Exception:
+        raise HTTPException(503, "Stockfish couldn't look at this move right now. Try again.")
+    ex.update(ply=ply, classification=move.classification)
+    move.explanation = json.dumps(ex)
+    db.commit()
+    return ex
 
 
 @app.get("/api/me")

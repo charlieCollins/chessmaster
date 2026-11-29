@@ -19,7 +19,7 @@ from .db import LearnAttempt, LearnReview, LearnState, get_db
 from .game_utils import mover_win_loss
 from .identity import current_user
 from .learn_content import Corpus, find_drill, load_corpus, topic_detail, topic_summaries
-from .learn_progress import START_RATING, next_review, topic_progress, topic_status, update_rating
+from .learn_progress import START_RATING, next_review, topic_progress, topic_steps, update_rating
 
 router = APIRouter(prefix="/api/learn")
 
@@ -59,36 +59,57 @@ def _set_state(db: Session, user: str, key: str, value: float) -> None:
 
 
 # ── Topics ──────────────────────────────────────────────────────────────────────
-def _progress(db: Session, corpus: Corpus, t: dict, user: str) -> dict:
-    if t["has_puzzles"]:
-        rows = (db.query(LearnAttempt.solved)
-                .filter(LearnAttempt.user == user, LearnAttempt.topic == t["slug"], LearnAttempt.kind == "puzzle",
-                        LearnAttempt.rating_after.isnot(None))
-                .order_by(LearnAttempt.id).all())
-        return topic_progress([bool(r[0]) for r in rows])
-    drills = (topic_detail(corpus, t["slug"]) or {}).get("drills", [])
-    latest: dict[str, bool] = {}
-    if drills:
-        rows = (db.query(LearnAttempt.ref, LearnAttempt.solved)
-                .filter(LearnAttempt.user == user, LearnAttempt.kind == "book",
-                        LearnAttempt.ref.in_([d["ref"] for d in drills]))
-                .order_by(LearnAttempt.id).all())
-        latest = {ref: bool(solved) for ref, solved in rows}
-    solved = sum(latest.values())
-    return {"attempts": len(latest), "solved": solved,
-            "accuracy": solved / len(drills) if latest else None}
+def _topic_states(db: Session, corpus: Corpus, user: str) -> dict:
+    """Everything about where `user` is on each topic, by slug: studied_at, last_activity, drills,
+    puzzles, reviews_queued and topic_steps() (status, progress, steps). One pass over the attempts."""
+    studied = {r.key.removeprefix("studied:"): datetime.datetime.fromtimestamp(r.value)
+               for r in db.query(LearnState).filter(LearnState.user == user, LearnState.key.like("studied:%"))}
+    attempts = db.query(LearnAttempt).filter(LearnAttempt.user == user).order_by(LearnAttempt.id).all()
+    last: dict[str, datetime.datetime] = {}
+    book_latest: dict[str, bool] = {}
+    for a in attempts:
+        if a.topic:
+            last[a.topic] = a.created_at
+        if a.kind == "book":
+            book_latest[a.ref] = bool(a.solved)
+    queued: dict[str, int] = {}
+    for (topic,) in db.query(LearnReview.topic).filter(LearnReview.user == user):
+        queued[topic] = queued.get(topic, 0) + 1
+
+    out = {}
+    for t in topic_summaries(corpus):
+        slug = t["slug"]
+        refs = [d["ref"] for d in (topic_detail(corpus, slug) or {}).get("drills", [])]
+        tried = [book_latest[r] for r in refs if r in book_latest]
+        drills = {"total": len(refs), "tried": len(tried), "solved": sum(tried)}
+        puzzles = (topic_progress([bool(a.solved) for a in attempts
+                                   if a.topic == slug and a.kind == "puzzle" and a.rating_after is not None])
+                   if t["has_puzzles"] else {"attempts": 0, "solved": 0, "accuracy": None})
+        out[slug] = {
+            **topic_steps(studied=slug in studied, drills=drills, has_puzzles=t["has_puzzles"], puzzles=puzzles),
+            "studied_at": _iso(studied.get(slug)), "last_activity": _iso(last.get(slug)),
+            "drills": drills, "puzzles": puzzles, "reviews_queued": queued.get(slug, 0),
+        }
+    return out
+
+
+def _iso(t: datetime.datetime | None) -> str | None:
+    return t.isoformat() if t else None
 
 
 @router.get("/topics")
 def list_topics(db: Session = Depends(get_db), corpus: Corpus = Depends(get_corpus),
                 user: str = Depends(current_user)):
+    states = _topic_states(db, corpus, user)
     groups: list[dict] = []
     for t in topic_summaries(corpus):
         if not groups or groups[-1]["group"] != t["group"]:
             groups.append({"group": t["group"], "topics": []})
-        groups[-1]["topics"].append({**t, "progress": _progress(db, corpus, t, user)})
+        st = states[t["slug"]]
+        groups[-1]["topics"].append({**t, "status": st["status"], "progress": st["progress"], "steps": st["steps"]})
     due = db.query(LearnReview).filter(LearnReview.user == user, LearnReview.due_at <= _now()).count()
-    return {"rating": _state(db, user, "puzzle_rating", START_RATING), "reviews_due": due, "groups": groups}
+    return {"rating": _state(db, user, "puzzle_rating", START_RATING), "reviews_due": due, "groups": groups,
+            "passed": sum(st["status"] == "passed" for st in states.values()), "total": len(states)}
 
 
 @router.get("/topics/{slug}")
@@ -118,15 +139,11 @@ def topic_puzzles(slug: str, n: int = 10, db: Session = Depends(get_db),
                                            for p in puzzles]}
 
 
-# ── Status: what you've studied, practised and passed ───────────────────────────
-def _iso(t: datetime.datetime | None) -> str | None:
-    return t.isoformat() if t else None
-
-
+# ── Status: what you've read, practiced and passed ──────────────────────────────
 @router.post("/topics/{slug}/studied")
 def mark_studied(slug: str, db: Session = Depends(get_db), corpus: Corpus = Depends(get_corpus),
                  user: str = Depends(current_user)):
-    """The lesson's reading was opened. First time only; returns when."""
+    """You ticked "I've read this". Keeps the first time; returns when."""
     if topic_detail(corpus, slug) is None:
         raise HTTPException(404, "Unknown topic")
     key = f"studied:{slug}"
@@ -136,51 +153,40 @@ def mark_studied(slug: str, db: Session = Depends(get_db), corpus: Corpus = Depe
     return {"studied_at": _iso(datetime.datetime.fromtimestamp(_state(db, user, key, 0)))}
 
 
+@router.delete("/topics/{slug}/studied")
+def unmark_studied(slug: str, db: Session = Depends(get_db), corpus: Corpus = Depends(get_corpus),
+                   user: str = Depends(current_user)):
+    """You unticked "I've read this"."""
+    if topic_detail(corpus, slug) is None:
+        raise HTTPException(404, "Unknown topic")
+    row = db.get(LearnState, (user, f"studied:{slug}"))
+    if row is not None:
+        db.delete(row)
+        db.commit()
+    return {"studied_at": None}
+
+
 @router.get("/status")
 def learn_status(db: Session = Depends(get_db), corpus: Corpus = Depends(get_corpus),
                  user: str = Depends(current_user)):
-    studied = {r.key.removeprefix("studied:"): datetime.datetime.fromtimestamp(r.value)
-               for r in db.query(LearnState).filter(LearnState.user == user, LearnState.key.like("studied:%"))}
-    attempts = (db.query(LearnAttempt).filter(LearnAttempt.user == user).order_by(LearnAttempt.id).all())
-    last: dict[str, datetime.datetime] = {}
-    book_latest: dict[str, bool] = {}
-    for a in attempts:
-        if a.topic:
-            last[a.topic] = a.created_at
-        if a.kind == "book":
-            book_latest[a.ref] = bool(a.solved)
-    queued: dict[str, int] = {}
-    for (topic,) in db.query(LearnReview.topic).filter(LearnReview.user == user):
-        queued[topic] = queued.get(topic, 0) + 1
-
+    states = _topic_states(db, corpus, user)
     groups: list[dict] = []
-    counts = {"new": 0, "studied": 0, "practising": 0, "passed": 0}
+    counts = {"new": 0, "studied": 0, "practicing": 0, "passed": 0}
     for t in topic_summaries(corpus):
-        slug = t["slug"]
-        refs = [d["ref"] for d in (topic_detail(corpus, slug) or {}).get("drills", [])]
-        tried = [book_latest[r] for r in refs if r in book_latest]
-        drills = {"total": len(refs), "tried": len(tried), "solved": sum(tried)}
-        puzzles = (topic_progress([bool(a.solved) for a in attempts
-                                   if a.topic == slug and a.kind == "puzzle" and a.rating_after is not None])
-                   if t["has_puzzles"] else {"attempts": 0, "solved": 0, "accuracy": None})
-        status = topic_status(studied=slug in studied, has_puzzles=t["has_puzzles"], puzzles=puzzles,
-                              drills_total=drills["total"], drills_tried=drills["tried"],
-                              drills_solved=drills["solved"])
-        counts[status] += 1
+        st = states[t["slug"]]
+        counts[st["status"]] += 1
         if not groups or groups[-1]["group"] != t["group"]:
             groups.append({"group": t["group"], "topics": []})
-        groups[-1]["topics"].append({
-            "slug": slug, "title": t["title"], "has_puzzles": t["has_puzzles"], "status": status,
-            "studied_at": _iso(studied.get(slug)), "last_activity": _iso(last.get(slug)),
-            "puzzles": puzzles, "drills": drills, "reviews_queued": queued.get(slug, 0)})
+        groups[-1]["topics"].append({"slug": t["slug"], "title": t["title"], "has_puzzles": t["has_puzzles"], **st})
 
+    attempts = db.query(LearnAttempt).filter(LearnAttempt.user == user).order_by(LearnAttempt.id).all()
     rated = [a for a in attempts if a.rating_after is not None]
     return {
         "rating": _state(db, user, "puzzle_rating", START_RATING),
         "rated_attempts": len(rated),
         "rating_history": [{"at": _iso(a.created_at), "rating": round(a.rating_after, 1)} for a in rated[-200:]],
         "reviews_due": db.query(LearnReview).filter(LearnReview.user == user, LearnReview.due_at <= _now()).count(),
-        "reviews_queued": sum(queued.values()),
+        "reviews_queued": sum(st["reviews_queued"] for st in states.values()),
         "counts": counts,
         "groups": groups,
     }

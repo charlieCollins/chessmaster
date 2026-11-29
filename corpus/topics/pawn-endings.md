@@ -29,6 +29,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `pawnEndgame` | 229,853 | 6,786 | 17,554 | 20,084 |
 | `zugzwang` | 64,904 | 1,598 | 4,204 | 6,105 |
 
-## How to practise
+## How to practice
 
 Work through every diagram in Capablanca §2–3 and §9–13 against the engine, then `pawnEndgame` puzzles.

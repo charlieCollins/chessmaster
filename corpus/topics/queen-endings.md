@@ -21,6 +21,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 |---|---:|---:|---:|---:|
 | `queenEndgame` | 72,458 | 4,068 | 7,575 | 6,047 |
 
-## How to practise
+## How to practice
 
 Capablanca diagrams 45–47 against the engine.

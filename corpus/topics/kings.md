@@ -7,7 +7,7 @@ Hide it in the middlegame, use it as a fighting piece in the endgame.
 ## Key ideas
 
 - Castle early and keep the pawns in front of your king unmoved unless there's a reason.
-- Once queens are off, centralise the king — it's a strong piece in the ending.
+- Once queens are off, centralize the king — it's a strong piece in the ending.
 - The opposition: kings facing each other with one square between; the side *not* to move holds it (Capablanca §13).
 - In pawn endings the king leads the pawn, not the other way round.
 
@@ -27,7 +27,7 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `exposedKing` | 186,491 | 6,250 | 22,760 | 24,750 |
 | `castling` | 2,520 | 2 | 57 | 241 |
 
-## How to practise
+## How to practice
 
 Opposition positions from Capablanca §13 (diagrams 27–31) as drills; then `zugzwang` puzzles.
 

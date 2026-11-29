@@ -29,6 +29,6 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 | `exposedKing` | 186,491 | 6,250 | 22,760 | 24,750 |
 | `attackingF2F7` | 45,447 | 3,209 | 3,826 | 2,351 |
 
-## How to practise
+## How to practice
 
 Play through Capablanca diagrams 11–16 and 48–56 as find-the-move drills, then `sacrifice` puzzles.

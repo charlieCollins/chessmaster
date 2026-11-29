@@ -96,8 +96,8 @@ export default function App() {
         </nav>
 
         <div className="header-tools">
-          <button className="quiet sm" onClick={cycleTheme} title={`Board colours: ${boardTheme.name} — click to change`}
-            aria-label={`Board colours: ${boardTheme.name}`}>
+          <button className="quiet sm" onClick={cycleTheme} title={`Board colors: ${boardTheme.name} — click to change`}
+            aria-label={`Board colors: ${boardTheme.name}`}>
             <BoardSwatch dark={boardTheme.dark} light={boardTheme.light} />
           </button>
         </div>

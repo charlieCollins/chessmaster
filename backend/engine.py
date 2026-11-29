@@ -145,6 +145,14 @@ class ChessEngine:
             score = self._engine.analyse(board, chess.engine.Limit(time=time_limit))["score"]
         return _white_cp(score), result.move.uci()
 
+    def principal_variation(self, board: chess.Board, time_limit: float = 0.5, max_plies: int = 12
+                            ) -> tuple[chess.engine.PovScore | None, list[chess.Move]]:
+        """Stockfish's score and expected continuation from `board` (empty line if the game is over)."""
+        if board.is_game_over():
+            return None, []
+        info = self._engine.analyse(board, chess.engine.Limit(time=time_limit))
+        return info.get("score"), list(info.get("pv", []))[:max_plies]
+
     def close(self):
         self._engine.quit()
 
