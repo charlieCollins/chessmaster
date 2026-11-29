@@ -2,7 +2,7 @@
 
 *Combinations* · [all topics](README.md)
 
-Named mates you should recognise instantly — back rank, smothered, Arabian, Anastasia and more.
+Named mates you should recognize instantly — back rank, smothered, Arabian, Anastasia and more.
 
 ## Key ideas
 

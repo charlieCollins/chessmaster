@@ -22,4 +22,4 @@ Bands count puzzles with ≥ 1000 plays and popularity ≥ 80; query them with `
 
 ## How to practice
 
-Mixed sets of these three themes — they're rarer, so recognising them is the skill.
+Mixed sets of these three themes — they're rarer, so recognizing them is the skill.

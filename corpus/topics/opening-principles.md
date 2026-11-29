@@ -2,12 +2,12 @@
 
 *Strategy* · [all topics](README.md)
 
-Develop, control the centre, castle — and avoid the classic traps.
+Develop, control the center, castle — and avoid the classic traps.
 
 ## Key ideas
 
-- Develop knights and bishops quickly, aiming at the centre; don't move the same piece twice without a reason.
-- Control the centre with pawns and pieces (Capablanca §7).
+- Develop knights and bishops quickly, aiming at the center; don't move the same piece twice without a reason.
+- Control the center with pawns and pieces (Capablanca §7).
 - Castle early; connect the rooks.
 - Know the traps in your openings (Capablanca §8).
 
