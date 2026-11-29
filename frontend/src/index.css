@@ -317,25 +317,30 @@ button.wrap { white-space: normal; height: auto; min-height: 40px; padding-top: 
   display: flex; align-items: center; justify-content: center; padding: 24px;
 }
 .modal {
-  width: min(880px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
+  /* Fixed size: loading, either line, any step: the dialog and its board never move */
+  width: min(880px, 100%); height: min(720px, calc(100vh - 48px)); overflow-y: auto;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); padding: 24px;
   animation: result-in 200ms ease-out;
 }
 .modal h2 { font-size: var(--fs-xl, 24px); line-height: 1.25; }
-.explain-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; margin-top: 18px; align-items: start; }
+.explain-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--board-col, 372px); gap: 28px; margin-top: 18px; align-items: start; }
+.explain-board { width: 100%; }
+.explain-switch { width: 100%; }
 .explain-body p { font-size: var(--fs-md, 16px); }
 .win-swing { margin-top: 8px; }
 .win-track { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
 .win-track > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
 .win-was { background: rgba(235, 229, 211, 0.18); }
-.line-moves { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 380px; }
+/* Room for the longest line (8 moves, up to 3 rows) is always kept, left-aligned, so stepping or switching never reflows */
+.line-moves { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; align-content: flex-start; width: 100%; min-height: 112px; }
 .line-move { padding: 3px 8px; min-height: 0; font-size: var(--fs-sm); background: none; border-color: transparent; display: inline-flex; gap: 4px; }
 .line-move.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
 @media (prefers-reduced-motion: reduce) { .modal { animation: none; } }
 @media (max-width: 768px) {
   .modal-backdrop { padding: 0; align-items: flex-end; }
-  .modal { max-height: 92vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 18px 16px 24px; }
+  .modal { height: 92vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: 18px 16px 24px; }
+  .modal h2 { min-height: 2.5em; }   /* two lines kept for the headline, so the board sits at the same height for every move */
   .explain-body { grid-template-columns: 1fr; gap: 18px; }
   .explain-board { order: -1; }   /* phones: the board and its buttons first, the words under it */
   .line-move { min-height: 36px; }
