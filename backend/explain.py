@@ -20,7 +20,7 @@ import chess.engine
 from .engine import MATE_CP, ChessEngine, _white_cp
 from .game_utils import win_percent
 
-EXPLAIN_VERSION = 1      # bump to recompute cached explanations after changing the rules
+EXPLAIN_VERSION = 2      # bump to recompute cached explanations after changing the rules
 EXPLAIN_TIME = 0.5       # seconds of Stockfish per line (two lines per explanation)
 SHOWN_PLIES = 8          # moves of each line sent to the board
 
@@ -112,8 +112,8 @@ def build_explanation(board: chess.Board, played: Line, best: Line,
         return w if mover == chess.WHITE else 100 - w
 
     san, best_san = board.san(played.moves[0]), board.san(best.moves[0])
-    played_text = board.variation_san(played.moves[:SHOWN_PLIES])
-    best_text = board.variation_san(best.moves[:SHOWN_PLIES])
+    played_sans = _sans(board, played.moves[:SHOWN_PLIES])
+    reply = played_sans[1] if len(played_sans) > 1 else None
     p_lost, p_won = material_swing(board, played.moves)
     b_lost, b_won = material_swing(board, best.moves)
     p_net, b_net = _value(p_won) - _value(p_lost), _value(b_won) - _value(b_lost)
@@ -121,29 +121,29 @@ def build_explanation(board: chess.Board, played: Line, best: Line,
     if played.opponent_mates_in:
         kind = "allows_mate"
         headline = f"{san} allows mate in {played.opponent_mates_in}."
-        line = f"{'Your opponent mates' if yours else 'You could mate'}: {played_text}."
+        line = ("Your opponent can force checkmate from here." if yours
+                else "You could force checkmate from here.") + " Step through it on the board."
     elif best.mover_mates_in and not (played.mover_mates_in and played.mover_mates_in <= best.mover_mates_in):
         kind = "missed_mate"
         headline = f"{best_san} was mate in {best.mover_mates_in}."
-        line = f"The mate: {best_text}."
+        line = f"Step through the mate on the board."
     elif p_net <= -1 and p_net < b_net:
         kind = "loses_material"
         headline = f"{san} loses {_trade_text(p_lost, p_won)}."
-        line = f"What Stockfish expects next: {played_text}."
+        line = (f"Stockfish's reply is {reply}. " if reply else "") + "Step through the line on the board to see how."
     elif b_net >= 1 and b_net > p_net:
         kind = "missed_material"
         headline = f"{best_san} would have won {_trade_text(b_won, b_lost)}."
-        line = f"How: {best_text}."
+        line = "Step through the line on the board to see how."
     else:
         kind = "positional"
         headline = f"{best_san} was stronger."
         line = (f"No material changes hands. Stockfish just rates the position after {best_san} higher. "
-                f"Its line after {san}: {played_text}.")
+                f"Compare the two lines on the board.")
 
     before = win(eval_before if eval_before is not None else best.cp)
     after = win(eval_after if eval_after is not None else played.cp)
-    whose = "Your" if yours else "Their"
-    details = [line, f"{whose} winning chances went from {round(before)}% to {round(after)}%."]
+    details = [line]   # the winning-chances change is shown as a bar from win_before/win_after
     close = kind == "positional" and win(best.cp) - win(played.cp) < 5
     if close:
         details.append(f"On a longer look Stockfish rates {san} nearly as good as {best_san}, so this one was close.")
@@ -155,7 +155,7 @@ def build_explanation(board: chess.Board, played: Line, best: Line,
         "mover": "white" if mover == chess.WHITE else "black",
         "win_before": round(before), "win_after": round(after), "close_call": close,
         "fen_before": board.fen(),
-        "played_line": {"uci": [m.uci() for m in played.moves[:SHOWN_PLIES]], "san": _sans(board, played.moves[:SHOWN_PLIES])},
+        "played_line": {"uci": [m.uci() for m in played.moves[:SHOWN_PLIES]], "san": played_sans},
         "best_line": {"uci": [m.uci() for m in best.moves[:SHOWN_PLIES]], "san": _sans(board, best.moves[:SHOWN_PLIES])},
     }
 

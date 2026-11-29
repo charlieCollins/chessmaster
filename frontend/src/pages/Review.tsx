@@ -7,6 +7,7 @@ import { Chess } from "chess.js";
 import { type EngineKind, opponentLabel } from "../opponents";
 import { grade, estimateElo, describeResult, type AccuracySummary } from "../ratings";
 import GameIdBadge from "../components/GameIdBadge";
+import MoveExplainer from "../components/MoveExplainer";
 import { showGameLink } from "../links";
 import { useBoardBesidePanel, useNarrow } from "../viewport";
 import { PageHead, Panel, QualityLegend, StepIcon } from "../ui";
@@ -23,6 +24,8 @@ const COLORS: Record<string, string> = {
 const GLYPH: Record<string, string> = {
   best: "★", inaccuracy: "?!", mistake: "?", blunder: "??",
 };
+const FLAGGED = ["inaccuracy", "mistake", "blunder"];
+
 const QUALITY_NAME: Record<string, string> = {
   best: "Best move", good: "Good move", inaccuracy: "Inaccuracy", mistake: "Mistake", blunder: "Blunder",
 };
@@ -78,9 +81,10 @@ interface MoveCellProps {
   setCurrentPly: (ply: number) => void;
   you: "white" | "black";
   yourTint: string;
+  onExplain: (ply: number) => void;
 }
 
-function MoveCell({ m, currentPly, setCurrentPly, you, yourTint }: MoveCellProps) {
+function MoveCell({ m, currentPly, setCurrentPly, you, yourTint, onExplain }: MoveCellProps) {
   if (!m) return <td style={{ background: you === "white" ? yourTint : undefined }} />;
   const active = currentPly === m.ply;
   const isWhite = m.ply % 2 === 1;
@@ -88,9 +92,13 @@ function MoveCell({ m, currentPly, setCurrentPly, you, yourTint }: MoveCellProps
   const color = m.classification ? COLORS[m.classification] : "var(--text)";
   return (
     <td style={{ background: isYou ? yourTint : undefined, padding: "2px 4px" }}>
-      <span
+      <button
+        type="button"
         className={`move-cell${active ? " active" : ""}`}
-        onClick={() => setCurrentPly(m.ply)}
+        // A flagged move opens "why was this a mistake?"; any other move just shows the position
+        onClick={() => { setCurrentPly(m.ply); if (m.classification && FLAGGED.includes(m.classification)) onExplain(m.ply); }}
+        title={m.classification && FLAGGED.includes(m.classification) ? "Why was this a mistake?" : undefined}
+        aria-current={active ? "true" : undefined}
         style={{ color: active ? "var(--accent)" : color }}
       >
         {m.san}
@@ -101,7 +109,7 @@ function MoveCell({ m, currentPly, setCurrentPly, you, yourTint }: MoveCellProps
         {m.classification === "good" && (
           <span style={{ fontSize: 10, opacity: 0.6, color: "var(--good)" }}>✓</span>
         )}
-      </span>
+      </button>
     </td>
   );
 }
@@ -117,6 +125,7 @@ export default function Review({ gameId }: ReviewProps) {
   const [analyzeProgress, setAnalyzeProgress] = useState(0);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [loadError, setLoadError]     = useState<string | null>(null);
+  const [explainPly, setExplainPly]   = useState<number | null>(null);
   const progressInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   // FIX M6 — ref to store the 400ms end-of-analysis timer
   const analysisEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -369,9 +378,12 @@ export default function Review({ gameId }: ReviewProps) {
                   </span>
                 )}
                 {bestSan && (
-                  <span className="small" style={{ marginLeft: "auto" }}>
-                    <span className="muted">Best was </span>
-                    <b className="mono" style={{ color: "var(--best)" }}>{bestSan}</b>
+                  <span className="row small" style={{ marginLeft: "auto", gap: 10 }}>
+                    <span><span className="muted">Best was </span>
+                    <b className="mono" style={{ color: "var(--best)" }}>{bestSan}</b></span>
+                    {currentMove.classification && FLAGGED.includes(currentMove.classification) && (
+                      <button className="sm" onClick={() => setExplainPly(currentPly)}>Why?</button>
+                    )}
                   </span>
                 )}
               </div>
@@ -402,19 +414,19 @@ export default function Review({ gameId }: ReviewProps) {
                 <col style={{ width: "calc(50% - 20px)" }} />
                 <col style={{ width: "calc(50% - 20px)" }} />
               </colgroup>
-              <thead style={{ position: "sticky", top: 0, background: "var(--raised)" }}>
+              <thead>
                 <tr>
                   <th></th>
-                  <th style={{ background: YOU === "white" ? YOUR_TINT : undefined }}>White{YOU === "white" && <span style={{ color: "var(--accent)" }}> (you)</span>}</th>
-                  <th style={{ background: YOU === "black" ? YOUR_TINT : undefined }}>Black{YOU === "black" && <span style={{ color: "var(--accent)" }}> (you)</span>}</th>
+                  <th style={{ backgroundImage: YOU === "white" ? `linear-gradient(${YOUR_TINT}, ${YOUR_TINT})` : undefined }}>White{YOU === "white" && <span style={{ color: "var(--accent)" }}> (you)</span>}</th>
+                  <th style={{ backgroundImage: YOU === "black" ? `linear-gradient(${YOUR_TINT}, ${YOUR_TINT})` : undefined }}>Black{YOU === "black" && <span style={{ color: "var(--accent)" }}> (you)</span>}</th>
                 </tr>
               </thead>
               <tbody>
                 {pairs.map(({ n, white, black }) => (
                   <tr key={n} ref={Math.ceil(currentPly / 2) === n ? activeRowRef : null}>
                     <td className="move-num">{n}.</td>
-                    <MoveCell m={white} currentPly={currentPly} setCurrentPly={setCurrentPly} you={YOU} yourTint={YOUR_TINT} />
-                    <MoveCell m={black} currentPly={currentPly} setCurrentPly={setCurrentPly} you={YOU} yourTint={YOUR_TINT} />
+                    <MoveCell m={white} currentPly={currentPly} setCurrentPly={setCurrentPly} you={YOU} yourTint={YOUR_TINT} onExplain={setExplainPly} />
+                    <MoveCell m={black} currentPly={currentPly} setCurrentPly={setCurrentPly} you={YOU} yourTint={YOUR_TINT} onExplain={setExplainPly} />
                   </tr>
                 ))}
               </tbody>
@@ -423,6 +435,9 @@ export default function Review({ gameId }: ReviewProps) {
           {game.analyzed && <QualityLegend qualities={QUALITIES} />}
         </div>
       </div>
+      {explainPly !== null && (
+        <MoveExplainer key={explainPly} gameId={game.game_id} ply={explainPly} orientation={YOU} onClose={() => setExplainPly(null)} />
+      )}
     </div>
   );
 }
