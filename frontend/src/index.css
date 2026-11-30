@@ -305,6 +305,11 @@ button.wrap { white-space: normal; height: auto; min-height: 40px; padding-top: 
 .back-link { height: 32px; padding: 0 10px 0 6px; margin: -6px 0 10px -6px; }
 .book { font-family: var(--font-serif); font-size: 17px; line-height: 1.75; color: var(--text); }
 .book p { max-width: 66ch; }
+/* A passage this topic leaves out, with a link to the topic that teaches it */
+.book-skip { font-family: var(--font-ui); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  max-width: 66ch; padding: 10px 12px; border-left: 2px solid var(--accent-line); background: var(--surface);
+  border-radius: 0 6px 6px 0; line-height: 1.5; }
+.book-skip > span { flex: 1 1 260px; }
 
 /* ── Play: the result card fades in after the final move has landed ── */
 .result-reveal { animation: result-in 260ms ease-out; }

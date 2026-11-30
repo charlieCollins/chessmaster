@@ -12,6 +12,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from corpus_tools.topics import trim_section
+
 PIECE_LESSONS = {"knights", "bishops", "rooks", "pawns", "queens", "kings"}
 MAX_DRILL_MOVES = 3
 
@@ -46,13 +48,21 @@ def _drill(book: dict, fig: str, topic: str | None, section_title: str | None) -
 
 
 def _sections(c: Corpus, t: dict) -> list[tuple[dict, dict]]:
+    """The topic's book sections, minus any passage its `skip` entries leave out (that passage's
+    diagrams then aren't drills either; a "see" block points to the topic that covers it)."""
+    titles = {x["slug"]: x["title"] for x in c.topics}
     out = []
     for ref in t.get("book", []):
         slug, num = ref.split(":")
         book = c.books[slug]
         sec = next((s for s in book["sections"] if s["section"] == num), None)
-        if sec:
-            out.append((book, sec))
+        if not sec:
+            continue
+        blocks = sec["blocks"]
+        for sk in (s for s in t.get("skip", []) if s["book"] == ref):
+            blocks, _ = trim_section(blocks, sk)
+        blocks = [{**b, "topic_title": titles.get(b["topic"])} if b["kind"] == "see" else b for b in blocks]
+        out.append((book, {**sec, "blocks": blocks}))
     return out
 
 

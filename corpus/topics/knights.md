@@ -15,7 +15,6 @@ The short-range jumper: forks, outposts, and why a knight needs support points.
 
 - *Chess Fundamentals* (José Raúl Capablanca): [14. The Relative Value of Knight and Bishop](../books/capablanca-chess-fundamentals/02-chapter-ii-further-principles-in-end-game-play.md#14-the-relative-value-of-knight-and-bishop) — diagrams 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 - *Chess Fundamentals* (José Raúl Capablanca): [18. Attacking with Knights As a Prominent Force](../books/capablanca-chess-fundamentals/03-chapter-iii-planning-a-win-in-middle-game-play.md#18-attacking-with-knights-as-a-prominent-force) — diagrams 51, 52
-- *Chess Fundamentals* (José Raúl Capablanca): [30. Rook, Bishop and Pawns v. Rook, Knight and Pawns](../books/capablanca-chess-fundamentals/05-chapter-v-end-game-strategy.md#30-rook-bishop-and-pawns-v-rook-knight-and-pawns) — diagrams 88
 
 ## Practice puzzles (Lichess, CC0)
 

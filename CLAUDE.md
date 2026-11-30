@@ -59,6 +59,9 @@ Use python-chess (`chess.pgn.read_game`) to replay positions when explaining.
   Puzzle `fen` is *before* the opponent's move; `moves[0]` is that move, the solution is `moves[1:]`.
 - **Rebuild:** `scripts/fetch_corpus.sh` then `.venv/bin/python scripts/build_corpus.py [puzzles]`.
   Never hand-edit generated files; edit `books/*/diagrams.tsv` or `topics/topics.toml`.
+  A topic takes whole book sections; `skip = [{book, from?, until?, note, see?}]` in topics.toml leaves a passage out
+  (markers = paragraph start text or a diagram like `Fig35`) and shows `note` with a link to the `see` topic. Tests check every
+  Bishops/Knights drill has that piece on the board and the two share none.
 - Tools: `corpus_tools/descriptive.py` (old "P - K 4" notation → moves), `gutenberg_html.py`, `mainline.py`, `book.py`, `puzzles.py`, `topics.py`.
 
 ## Users and links
@@ -87,7 +90,7 @@ to `CHESS_OWNER`. Links: `/?id=<public_id>` opens that game's Review (`frontend/
 - `frontend/src/boardTap.ts` — tap-to-move rules (`tapAction`: select / switch piece / move / deselect) and selection highlights (gold ring + dots on legal targets) shared by Play and SolveBoard; `viewport.ts` has `useNarrow` (≤768px phone layout) and `DRAG_ACTIVATION_PX` (12px on touch so taps aren't lost as tiny drags)
 - `frontend/src/classify.ts` — Win%-based move classification for live Play highlights (mirrors `game_utils.py`)
 - `frontend/src/pages/Home.tsx` — Dashboard: win/loss stats + completed game history table
-- `frontend/src/pages/Play.tsx` — Interactive board, play vs engine, color/ELO selection, eval bar, hint, best-reply; the result card appears 1.2s after the final move (RESULT_REVEAL_MS), under the board
+- `frontend/src/pages/Play.tsx` — Interactive board, play vs engine, color/ELO selection, eval bar, hint, best-reply; when the computer moves first, the starting position shows for 1s before its move (FIRST_MOVE_DELAY_MS); the result card appears 1.2s after the final move (RESULT_REVEAL_MS), under the board
 - `frontend/src/pages/Review.tsx` — Annotated game replay with nav controls, run-analysis button, accuracy score; clicking a flagged move (or Why?) opens `components/MoveExplainer.tsx`
 - `backend/explain.py` — "Why was this a mistake?": Stockfish's line after the move played and after the best move, read by fixed rules (allows mate › missed mate › loses material › missed material › positional); material is counted at the first quiet position after 4 plies
 - `frontend/src/pages/Learn.tsx` — Learn hub: Topics (cards by group with state + accuracy) / My progress (`learn/Progress.tsx`: rating chart, every topic's state: not started → read → practicing → passed), review button, Openings card

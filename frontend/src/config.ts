@@ -18,6 +18,9 @@ export const EVAL_DISPLAY_MS = 1000;
 /** Minimum delay before revealing the engine's reply move (avoids instant flash) */
 export const ENGINE_MOVE_MIN_MS = 600;
 
+/** When the computer moves first: how long the starting position shows before its move (Play) */
+export const FIRST_MOVE_DELAY_MS = 1000;
+
 /** Pause between the final move landing and the result card appearing (Play) */
 export const RESULT_REVEAL_MS = 1200;
 

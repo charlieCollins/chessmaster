@@ -62,8 +62,8 @@ export function BackLink({ onClick, label = "Learn" }: { onClick: () => void; la
   return <button className="quiet sm back-link" onClick={onClick}>‹ {label}</button>;
 }
 
-function Read({ topic, onOpenLesson, read, onRead, next, passed }: {
-  topic: TopicDetail; onOpenLesson: () => void; read: boolean | null; onRead: (v: boolean) => void;
+function Read({ topic, onOpenLesson, onOpenTopic, read, onRead, next, passed }: {
+  topic: TopicDetail; onOpenLesson: () => void; onOpenTopic: (slug: string) => void; read: boolean | null; onRead: (v: boolean) => void;
   next: { label: string; go: () => void } | null;    // the first step still to do after reading
   passed: boolean;
 }) {
@@ -98,7 +98,7 @@ function Read({ topic, onOpenLesson, read, onRead, next, passed }: {
         <section key={`${s.book_title}-${s.section}`}>
           <div className="small muted" style={{ marginBottom: 4 }}>From <i>{s.book_title}</i> by {s.author}</div>
           <h2 style={{ fontSize: 21, marginBottom: 14 }}>{s.section}. {s.title}</h2>
-          <BookText blocks={s.blocks} diagrams={topic.diagrams} />
+          <BookText blocks={s.blocks} diagrams={topic.diagrams} onOpenTopic={onOpenTopic} />
         </section>
       ))}
       {read !== null && (
@@ -303,7 +303,7 @@ export default function TopicLesson({ slug, onBack, onOpenTopic }: {
             </div>
           )}
           <StepTabs summary={summary} steps={steps} step={step} onStep={setStep} />
-          {step === "read" && <Read topic={topic} onOpenLesson={() => setLesson(true)}
+          {step === "read" && <Read topic={topic} onOpenLesson={() => setLesson(true)} onOpenTopic={onOpenTopic}
             read={summary ? !!summary.steps.find(x => x.key === "read")?.done : null} onRead={onRead}
             passed={passed}
             next={nextStep ? { label: STEP_LABEL[nextStep], go: () => { setStep(nextStep); window.scrollTo({ top: 0 }); } } : null} />}
