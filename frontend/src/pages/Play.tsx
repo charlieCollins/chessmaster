@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
-import { API, HINT_DISPLAY_MS, REPLY_DISPLAY_MS, EVAL_DISPLAY_MS, ENGINE_MOVE_MIN_MS, RESULT_REVEAL_MS } from "../config";
+import { API, HINT_DISPLAY_MS, REPLY_DISPLAY_MS, EVAL_DISPLAY_MS, ENGINE_MOVE_MIN_MS, RESULT_REVEAL_MS, FIRST_MOVE_DELAY_MS } from "../config";
 import { useBoardTheme } from "../themes";
 import { type Quality, QUALITIES, classifyMove, qualityTint } from "../classify";
 import { Field, Panel, QualityLegend, Segmented } from "../ui";
@@ -302,10 +302,12 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
       });
       if (!res.ok) throw new Error("Server error");
       const data = await res.json();
+      // The computer moving first: show the starting position for a moment, then its move
+      const theyMoveFirst = !!data.engine_first_move;
       setState({
         gameId: data.game_id,
         publicId: data.public_id ?? null,
-        fen: data.fen,
+        fen: theyMoveFirst ? new Chess().fen() : data.fen,
         playerColor: color,
         engine: chosen.engine,
         engineElo: chosen.elo,
@@ -316,10 +318,19 @@ export default function Play({ onGameEnd, onGameActive }: PlayProps) {
         lastMoveEvals: null,
         assisted: false,
       });
+      if (theyMoveFirst) {
+        setThinkingSince(Date.now());
+        await new Promise<void>((r) => {
+          if (engineTimerRef.current) clearTimeout(engineTimerRef.current);
+          engineTimerRef.current = setTimeout(r, FIRST_MOVE_DELAY_MS);
+        });
+        setState((s) => s && s.gameId === data.game_id ? { ...s, fen: data.fen } : s);
+      }
     } catch {
       setStartError("Could not connect to server. Is the backend running?");
     } finally {
       setLoading(false);
+      setThinkingSince(null);
     }
   }
 
