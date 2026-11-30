@@ -20,7 +20,9 @@ export interface TopicsResponse {
   groups: { group: string; topics: TopicSummary[] }[];
 }
 
-export type Block = { kind: "para"; text: string } | { kind: "moves"; text: string } | { kind: "diagram"; fig: string };
+export type Block = { kind: "para"; text: string } | { kind: "moves"; text: string } | { kind: "diagram"; fig: string }
+  // A passage this topic leaves out, and the topic that teaches it (topics.toml `skip`)
+  | { kind: "see"; text: string; topic: string | null; topic_title: string | null };
 export interface BookSection { book_title: string; author: string; section: string; title: string; blocks: Block[] }
 export interface BookDiagram { fen: string; kind: string; note: string; section: string | null; line_uci: string[]; line_san: string[] }
 export interface Drill {

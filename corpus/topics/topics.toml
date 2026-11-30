@@ -14,7 +14,8 @@ ideas = [
   "The knight is the forking piece — always check which two enemy pieces sit a knight's jump apart.",
   "Knights do well in closed positions with fixed pawns; against a bishop in an open position with pawns on both wings they usually suffer (Capablanca §14).",
 ]
-book = ["capablanca-chess-fundamentals:14", "capablanca-chess-fundamentals:18", "capablanca-chess-fundamentals:30"]
+# not §30 (rook and bishop beat rook and knight): that is the bishop's lesson, in Bishops and Minor-piece endings
+book = ["capablanca-chess-fundamentals:14", "capablanca-chess-fundamentals:18"]
 themes = ["fork", "knightEndgame", "smotheredMate"]
 drill = "Start with `fork` puzzles in your band, then smothered mates; finish with Capablanca's diagrams 32–42 (knight vs bishop) played out against the engine."
 app = "Learn → Knights (lesson cards). Play: try to win the knight-vs-bishop positions from §14 against Stockfish."
@@ -31,6 +32,11 @@ ideas = [
   "With pawns on both sides of the board a bishop usually beats a knight (Capablanca §14, §30).",
 ]
 book = ["capablanca-chess-fundamentals:14", "capablanca-chess-fundamentals:15", "capablanca-chess-fundamentals:30"]
+# §14's two knight-only examples (diagrams 32–33 and 35) are taught in Knights; every Bishops position has a bishop
+skip = [
+  { book = "capablanca-chess-fundamentals:14", until = "**Example 30.**", see = "knights", note = "Capablanca opens this section with two knights, which can't mate a lone king but can when it still has a pawn to move (diagrams 32–33)." },
+  { book = "capablanca-chess-fundamentals:14", from = "Fig35", until = "Now that we have seen these exceptional cases", see = "knights", note = "Next comes a knight ending, where knight and king mate against two pawns (diagram 35, Example 31)." },
+]
 themes = ["pin", "bishopEndgame", "doubleBishopMate", "bodenMate"]
 drill = "Diagonal `pin` puzzles first, then `bishopEndgame` in your band. Replay Capablanca's §30 ending (diagram 88) — a model of bishop vs knight."
 app = "Learn → Bishops (lesson cards)."

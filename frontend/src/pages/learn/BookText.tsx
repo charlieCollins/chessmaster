@@ -13,7 +13,9 @@ function inline(text: string): ReactNode[] {
   });
 }
 
-export default function BookText({ blocks, diagrams }: { blocks: Block[]; diagrams: Record<string, BookDiagram> }) {
+export default function BookText({ blocks, diagrams, onOpenTopic }: {
+  blocks: Block[]; diagrams: Record<string, BookDiagram>; onOpenTopic?: (slug: string) => void;
+}) {
   return (
     <div className="book stack" style={{ gap: 14 }}>
       {blocks.map((b, i) => {
@@ -24,6 +26,15 @@ export default function BookText({ blocks, diagrams }: { blocks: Block[]; diagra
             <div key={i} className="mono small muted" style={{ whiteSpace: "pre-line", lineHeight: 1.6,
               borderLeft: "2px solid var(--accent-line)", paddingLeft: 12 }}>
               {b.text}
+            </div>
+          );
+        if (b.kind === "see")
+          return (
+            <div key={i} className="book-skip small">
+              <span className="muted">Left out here. {b.text}</span>
+              {b.topic && b.topic_title && onOpenTopic && (
+                <button className="sm" onClick={() => onOpenTopic(b.topic!)}>Read it in {b.topic_title}</button>
+              )}
             </div>
           );
         const d = diagrams[b.fig];

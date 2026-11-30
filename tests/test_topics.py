@@ -57,3 +57,19 @@ def test_index_lists_topics_by_group(tmp_path):
     build_topics(corpus)
     idx = (corpus / "topics/README.md").read_text()
     assert "## Pieces" in idx and "- [Knights](knights.md) — Short-range jumpers." in idx
+
+
+def test_topic_page_notes_a_left_out_passage_and_where_it_is_taught(tmp_path):
+    import json
+    corpus = setup(tmp_path)
+    toml = TOML.replace('book = ["tiny:1"]\n', 'book = ["tiny:1"]\nskip = [{ book = "tiny:1", from = "Second", '
+                        'see = "forks", note = "The second ending is about forks." }]\n')
+    toml += '\n[[topic]]\nslug = "forks"\ntitle = "Forks"\ngroup = "Tactics"\nsummary = "Double attacks."\n'
+    (corpus / "topics/topics.toml").write_text(toml)
+    blocks = [{"kind": "para", "text": "First."}, {"kind": "diagram", "fig": "Fig1"},
+              {"kind": "para", "text": "Second."}, {"kind": "diagram", "fig": "Fig2"}]
+    (corpus / "books/tiny/book.json").write_text(json.dumps({"sections": [{"section": "1", "blocks": blocks}]}))
+    build_topics(corpus)
+    md = (corpus / "topics/knights.md").read_text()
+    assert "(../books/tiny/01-ch.md#1-pawn-endings) — diagrams 1\n" in md
+    assert "  - Left out here: The second ending is about forks. See [Forks](forks.md)." in md

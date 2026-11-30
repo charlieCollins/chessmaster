@@ -6,12 +6,35 @@ and, with a quality floor, per rating band). Edit topics.toml, then rebuild.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 import tomllib
 from pathlib import Path
 
 BANDS = [(800, 1199), (1200, 1599), (1600, 1999)]
 MIN_PLAYS, MIN_POPULARITY = 1000, 80
+
+
+def _marker_index(blocks: list[dict], marker: str, start: int, ref: str) -> int:
+    for i in range(start, len(blocks)):
+        if blocks[i].get("text", "").startswith(marker) or blocks[i].get("fig") == marker:
+            return i
+    raise ValueError(f"topics.toml skip for {ref}: no paragraph starts with (or diagram is) {marker!r}")
+
+
+def trim_section(blocks: list[dict], skip: dict) -> tuple[list[dict], list[str]]:
+    """Leave a passage out of a book section for one topic (topics.toml `skip`).
+
+    The passage runs from the paragraph starting with `from` (or the diagram named `from`, e.g. "Fig35") (default: the section's start) up to,
+    not including, the one starting with `until` (default: its end). It's replaced by a "see" block
+    carrying `note` and the `see` topic that covers it. Returns (blocks, figures left out).
+    A marker the text no longer has is an error, so a rebuild can't quietly skip the wrong part."""
+    ref = skip.get("book", "?")
+    lo = _marker_index(blocks, skip["from"], 0, ref) if skip.get("from") else 0
+    hi = _marker_index(blocks, skip["until"], lo, ref) if skip.get("until") else len(blocks)
+    left_out = [b["fig"] for b in blocks[lo:hi] if b["kind"] == "diagram"]
+    see = {"kind": "see", "text": skip["note"], "topic": skip.get("see")}
+    return blocks[:lo] + [see] + blocks[hi:], left_out
 
 
 def _book_title(book_dir: Path) -> tuple[str, str]:
@@ -28,6 +51,18 @@ def _sections(book_dir: Path) -> dict[str, dict]:
         sec, title, file, anchor, diagrams = (ln.split("\t") + [""])[:5]
         out[sec] = {"title": title, "file": file, "anchor": anchor,
                     "diagrams": [d for d in diagrams.split(",") if d]}
+    return out
+
+
+def _left_out(book_dir: Path, sec: str, skips: list[dict]) -> set[str]:
+    """Diagrams a topic's `skip` entries leave out of section `sec` (needs the book's book.json)."""
+    if not skips or not (book_dir / "book.json").exists():
+        return set()
+    blocks = next(s["blocks"] for s in json.loads((book_dir / "book.json").read_text())["sections"] if s["section"] == sec)
+    out: set[str] = set()
+    for sk in skips:
+        blocks, figs = trim_section(blocks, sk)
+        out.update(figs)
     return out
 
 
@@ -62,8 +97,14 @@ def build_topics(corpus: Path) -> list[Path]:
                     books[slug] = (*_book_title(bdir), _sections(bdir))
                 title, author, secs = books[slug]
                 s = secs[sec]
-                figs = f" — diagrams {', '.join(d[3:] for d in s['diagrams'])}" if s["diagrams"] else ""
+                skips = [sk for sk in t.get("skip", []) if sk["book"] == ref]
+                left_out = _left_out(corpus / "books" / slug, sec, skips)
+                shown = [d for d in s["diagrams"] if d not in left_out]
+                figs = f" — diagrams {', '.join(d[3:] for d in shown)}" if shown else ""
                 md.append(f"- *{title}* ({author}): [{sec}. {s['title']}](../books/{slug}/{s['file']}{s['anchor']}){figs}")
+                for sk in skips:
+                    see = next((x for x in spec if x["slug"] == sk.get("see")), None)
+                    md.append(f"  - Left out here: {sk['note']}" + (f" See [{see['title']}]({see['slug']}.md)." if see else ""))
             md.append("")
         if t.get("themes"):
             md += ["## Practice puzzles (Lichess, CC0)", "",
